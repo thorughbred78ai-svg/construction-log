@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>施工日誌</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<!-- PDF_LIBS -->
+
+<style>
+:root{
+  --bg:#0D1417;
+  --surface:#151F26;
+  --surface2:#1D2A33;
+  --surface3:#25333D;
+  --line:#26343E;
+  --line-strong:#354754;
+  --text:#E8EEF2;
+  --text-dim:#8CA0AC;
+  --text-faint:#5B6E79;
+  --accent:#00D9A6;
+  --accent-dim:#0A3D33;
+  --warn:#FFB020;
+  --warn-dim:#3D2E0A;
+  --danger:#FF5D5D;
+  --radius-lg:22px;
+  --radius-md:16px;
+  --radius-sm:10px;
+  --mono:'SFMono-Regular',Consolas,'Roboto Mono',monospace;
+  --sans:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--sans);height:100%;}
+body{
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size:28px 28px;
+  background-position:-1px -1px;
+  background-attachment:fixed;
+  padding-bottom:240px;
+}
+::selection{background:var(--accent);color:#04231C;}
+
+/* Top bar */
+.topbar{
+  position:sticky; top:0; z-index:30;
+  background:rgba(13,20,23,0.92);
+  backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+  padding:calc(14px + env(safe-area-inset-top)) 18px 12px;
+}
+.creator-chip-fixed{
+  position:absolute;
+  top:calc(10px + env(safe-area-inset-top));
+  right:16px;
+  font-family:var(--mono); font-size:10.5px; color:var(--text-dim);
+  background:var(--surface2); border:1px solid var(--line-strong);
+  padding:4px 9px; border-radius:999px; white-space:nowrap; z-index:31;
+}
+.topbar-row{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;}
+.logo-bar{
+  display:flex; align-items:center; justify-content:flex-start; gap:12px;
+  margin-left:14px; padding-left:14px; border-left:1px solid var(--line-strong);
+}
+.logo-img{height:44px; width:auto; object-fit:contain; display:block;}
+.logo-divider{width:1px; height:32px; background:var(--line-strong);}
+
+.brand{display:flex; align-items:center; gap:10px; min-width:0;}
+.brand-icon{
+  width:34px;height:34px;border-radius:10px;
+  background:linear-gradient(135deg,var(--accent),#00A87F);
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px; box-shadow:0 0 0 1px rgba(0,217,166,.35), 0 4px 14px rgba(0,217,166,.25);
+}
+.brand-text .t1{font-size:14px;letter-spacing:.06em;color:var(--text-dim);font-weight:600;}
+.brand-text .t2{font-size:17px;font-weight:700;letter-spacing:.02em;}
+.status-chip{
+  font-family:var(--mono); font-size:11px; color:var(--accent);
+  background:var(--accent-dim); border:1px solid rgba(0,217,166,.35);
+  padding:5px 10px; border-radius:999px; display:flex; align-items:center; gap:6px;
+  white-space:nowrap; flex-shrink:0;
+}
+.creator-chip{
+  font-family:var(--mono); font-size:11px; color:var(--text-dim);
+  background:var(--surface2); border:1px solid var(--line-strong);
+  padding:5px 10px; border-radius:999px; white-space:nowrap; flex-shrink:0;
+}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--accent); box-shadow:0 0 6px var(--accent);}
+.status-dot.saving{background:var(--warn); box-shadow:0 0 6px var(--warn); animation:pulse 1s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+.datebar{display:flex; gap:8px; margin-top:12px; overflow-x:auto; padding-bottom:2px;}
+.datebar::-webkit-scrollbar{display:none;}
+.date-pill{
+  flex:0 0 auto; font-family:var(--mono); font-size:12px; color:var(--text-dim);
+  background:var(--surface2); border:1px solid var(--line); padding:7px 12px; border-radius:12px;
+  cursor:pointer; white-space:nowrap;
+}
+.date-pill.active{background:var(--accent); color:#04231C; border-color:var(--accent); font-weight:700;}
+.date-pill.newday{color:var(--accent); border-style:dashed;}
+
+/* container */
+.wrap{max-width:640px; margin:0 auto; padding:16px 14px 0;}
+
+.card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius-lg);
+  margin-bottom:14px;
+  overflow:hidden;
+  box-shadow:0 1px 0 rgba(255,255,255,.02) inset, 0 10px 24px -18px rgba(0,0,0,.6);
+}
+.card-head{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 16px; cursor:pointer;
+  border-bottom:1px solid transparent;
+}
+.card-head.open{border-bottom-color:var(--line);}
+.card-head-left{display:flex; align-items:center; gap:10px;}
+.sec-num{
+  font-family:var(--mono); font-size:11px; color:var(--accent);
+  background:var(--accent-dim); border:1px solid rgba(0,217,166,.3);
+  min-width:26px;height:26px;border-radius:8px; display:flex;align-items:center;justify-content:center;
+  flex-shrink:0; padding:0 6px; white-space:nowrap;
+}
+.card-title{font-size:15px; font-weight:700; letter-spacing:.01em;}
+.card-sub{font-size:11px; color:var(--text-faint); font-family:var(--mono); margin-top:2px;}
+.chev{color:var(--text-dim); transition:transform .25s ease; font-size:13px;}
+.chev.rot{transform:rotate(180deg);}
+.card-body{padding:14px 16px 16px;}
+.card-body.hidden{display:none;}
+
+/* form grid */
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+.grid3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;}
+.field{margin-bottom:10px;}
+.field label{
+  display:block; font-size:11px; color:var(--text-dim); margin-bottom:6px;
+  font-family:var(--mono); letter-spacing:.03em; text-transform:uppercase;
+}
+input[type=text], input[type=number], input[type=date], textarea, select{
+  width:100%; background:var(--surface2); border:1px solid var(--line-strong);
+  color:var(--text); border-radius:var(--radius-sm); padding:11px 12px; font-size:14.5px;
+  font-family:var(--sans); outline:none; transition:border-color .15s, background .15s;
+}
+input:focus, textarea:focus, select:focus{border-color:var(--accent); background:var(--surface3);}
+textarea{resize:vertical; min-height:64px; line-height:1.5;}
+.weather-row{display:flex; gap:8px;}
+.seg{display:flex; background:var(--surface2); border:1px solid var(--line-strong); border-radius:var(--radius-sm); overflow:hidden; flex:1;}
+.seg button{
+  flex:1; padding:10px 6px; background:transparent; border:none; color:var(--text-dim);
+  font-size:13px; font-family:var(--sans); cursor:pointer;
+}
+.seg button.active{background:var(--accent); color:#04231C; font-weight:700;}
+
+/* table rows for dynamic items */
+.item-row{
+  background:var(--surface2); border:1px solid var(--line); border-radius:var(--radius-sm);
+  padding:12px; margin-bottom:10px; position:relative;
+}
+.item-row .grid3{margin-bottom:0;}
+.item-row .field{margin-bottom:8px;}
+.item-del{
+  position:absolute; top:8px; right:8px; width:24px; height:24px; border-radius:7px;
+  background:rgba(255,93,93,.12); color:var(--danger); border:1px solid rgba(255,93,93,.3);
+  font-size:13px; display:flex; align-items:center; justify-content:center; cursor:pointer;
+}
+.add-btn{
+  width:100%; padding:11px; border-radius:var(--radius-sm); border:1px dashed var(--line-strong);
+  background:transparent; color:var(--accent); font-size:13.5px; font-weight:600; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; gap:6px; font-family:var(--sans);
+}
+.add-btn:active{background:var(--accent-dim);}
+.add-btn.ghost{color:var(--text-dim); border-color:var(--line); margin-top:4px;}
+
+.check-item{display:flex; align-items:center; justify-content:space-between; padding:10px 12px; background:var(--surface2); border:1px solid var(--line); border-radius:var(--radius-sm); margin-bottom:8px;}
+.check-item .clabel{font-size:13.5px; color:var(--text);}
+.tri{display:flex; background:var(--surface3); border-radius:9px; overflow:hidden; border:1px solid var(--line-strong);}
+.tri button{padding:6px 12px; font-size:12px; border:none; background:transparent; color:var(--text-dim); cursor:pointer;}
+.tri button.active.yes{background:var(--accent); color:#04231C;}
+.tri button.active.no{background:var(--warn); color:#3D2E0A;}
+
+.custom-field-row{display:flex; gap:8px; align-items:flex-end; background:var(--surface2); border:1px solid var(--line); border-radius:var(--radius-sm); padding:10px; margin-bottom:8px;}
+.custom-field-row .field{flex:1; margin-bottom:0;}
+
+.sigpad-wrap{background:var(--surface2); border:1px solid var(--line-strong); border-radius:var(--radius-sm); padding:10px;}
+.sigpad-canvas{width:100%; height:150px; display:block; background:#fff; border-radius:10px; touch-action:none; cursor:crosshair;}
+.sigpad-actions{display:flex; align-items:center; justify-content:space-between; margin-top:8px;}
+.sigpad-hint{font-size:11px; color:var(--text-faint); font-family:var(--mono);}
+.sigpad-clear{font-size:12px; color:var(--warn); background:var(--warn-dim); border:1px solid rgba(255,176,32,.35); padding:7px 12px; border-radius:9px; cursor:pointer; font-family:var(--sans);}
+
+/* bottom action bar */
+.bottombar{
+  position:fixed; bottom:0; left:0; right:0; z-index:40;
+  background:rgba(13,20,23,.94); backdrop-filter:blur(16px);
+  border-top:1px solid var(--line);
+  padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+}
+.bb-row{max-width:640px; margin:0 auto; display:flex; gap:8px;}
+.bb-btn{
+  flex:1; padding:13px 6px; border-radius:16px; border:1px solid var(--line-strong);
+  background:var(--surface2); color:var(--text); font-size:12.5px; font-weight:600;
+  display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; font-family:var(--sans);
+}
+.bb-btn .ic{font-size:17px;}
+.bb-btn.primary{background:var(--accent); color:#04231C; border-color:var(--accent);}
+.bb-btn.danger{background:var(--surface2); color:var(--danger); border-color:rgba(255,93,93,.3);}
+
+.footer-credit{
+  text-align:center; font-family:var(--mono); font-size:11px; color:var(--text-faint);
+  padding:18px 0 24px; letter-spacing:.04em;
+}
+
+/* toast */
+.toast{
+  position:fixed; left:50%; bottom:96px; transform:translate(-50%,10px); z-index:60;
+  background:var(--surface3); border:1px solid var(--line-strong); color:var(--text);
+  padding:10px 18px; border-radius:999px; font-size:13px; opacity:0; pointer-events:none;
+  transition:opacity .25s, transform .25s; white-space:nowrap; box-shadow:0 10px 30px rgba(0,0,0,.4);
+}
+.toast.show{opacity:1; transform:translate(-50%,0);}
+
+/* modal */
+.modal-overlay{
+  position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:70; display:none;
+  align-items:flex-end; justify-content:center;
+}
+.modal-overlay.show{display:flex;}
+.modal{
+  width:100%; max-width:640px; background:var(--surface); border-radius:22px 22px 0 0;
+  border:1px solid var(--line); border-bottom:none; padding:20px 18px calc(20px + env(safe-area-inset-bottom));
+  animation:slideup .22s ease;
+}
+@keyframes slideup{from{transform:translateY(100%)} to{transform:translateY(0)}}
+.modal h3{margin:0 0 14px; font-size:16px;}
+.modal-btn{
+  width:100%; padding:14px; border-radius:14px; border:1px solid var(--line-strong);
+  background:var(--surface2); color:var(--text); font-size:14.5px; margin-bottom:9px; cursor:pointer;
+  display:flex; align-items:center; gap:10px; font-family:var(--sans);
+}
+.modal-btn .ic{font-size:17px; width:22px;}
+.modal-btn.confirm{background:var(--danger); color:#2A0000; border-color:var(--danger); font-weight:700; justify-content:center;}
+.modal-btn.cancel{background:transparent; color:var(--text-dim); justify-content:center;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span class="creator-chip-fixed">創作者：HHHuang</span>
+  <div class="topbar-row">
+    <div class="brand">
+      <div class="brand-icon">🛠️</div>
+      <div class="brand-text">
+        <div class="t1">桃園市政府水務局</div>
+        <div class="t2">公共工程施工日誌</div>
+      </div>
+      <div class="logo-bar">
+        <img class="logo-img" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="桃園市政府">
+        <div class="logo-divider"></div>
+        <img class="logo-img" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="桃園市政府水務局">
+      </div>
+    </div>
+  </div>
+  <div class="datebar" id="dateBar"></div>
+</div>
+</div>
+
+<div class="wrap" id="formRoot"></div>
+
+<div class="footer-credit">創作者：HHHuang　｜　軟件創作者：HHHuang</div>
+
+<div class="bottombar">
+  <div class="bb-row">
+    <button class="bb-btn primary" id="btnSave"><span class="ic">💾</span>儲存</button>
+    <button class="bb-btn" id="btnExport"><span class="ic">📤</span>匯出</button>
+    <button class="bb-btn" id="btnShare"><span class="ic">💬</span>分享</button>
+    <button class="bb-btn danger" id="btnExit"><span class="ic">⏻</span>退出</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-overlay" id="exportModal">
+  <div class="modal">
+    <h3>匯出日誌</h3>
+    <button class="modal-btn" id="expPdf"><span class="ic">📄</span>匯出為 PDF</button>
+    <button class="modal-btn" id="expCsv"><span class="ic">📊</span>匯出為 CSV</button>
+    <button class="modal-btn" id="expJson"><span class="ic">🗂️</span>匯出全部資料備份（JSON）</button>
+    <button class="modal-btn" id="impJson"><span class="ic">📥</span>匯入資料備份（換手機用）</button>
+    <button class="modal-btn cancel" id="expCancel">取消</button>
+  </div>
+</div>
+<input type="file" id="importFileInput" accept="application/json,.json" style="display:none;">
+
+<div class="modal-overlay" id="shareModal">
+  <div class="modal">
+    <h3>分享施工日誌</h3>
+    <button class="modal-btn" id="shareText"><span class="ic">💬</span>分享文字摘要（LINE）</button>
+    <button class="modal-btn" id="sharePdf"><span class="ic">📄</span>分享 PDF 檔</button>
+    <button class="modal-btn" id="shareCsv"><span class="ic">📊</span>分享 CSV 檔</button>
+    <button class="modal-btn cancel" id="shareCancel">取消</button>
+  </div>
+</div>
+
+<div id="printTemplate" style="position:fixed; left:-99999px; top:0; width:794px; background:#fff; color:#000; font-family:'PMingLiU','MingLiU','Noto Serif TC',serif; padding:26px 30px;"></div>
+
+<div class="modal-overlay" id="exitModal">
+  <div class="modal">
+    <h3>確定要退出施工日誌 App 嗎？</h3>
+    <button class="modal-btn confirm" id="exitConfirm">確定退出</button>
+    <button class="modal-btn cancel" id="exitCancel">取消</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="requiredModal">
+  <div class="modal">
+    <h3>請先完成必填欄位</h3>
+    <p id="requiredModalMsg" style="color:var(--text-dim); font-size:13.5px; line-height:1.6; margin:0 0 16px;"></p>
+    <button class="modal-btn cancel" id="requiredModalOk">我知道了</button>
+  </div>
+</div>
+
+<script>
+/* Rust 後端儲存 shim：取代 window.storage，資料存於伺服器 data/ */
+window.storage = {
+  async get(key){
+    try{
+      const r = await fetch('/api/storage/' + encodeURIComponent(key));
+      if(!r.ok) return null;
+      const j = await r.json();
+      return {key: key, value: j.value};
+    }catch(e){ return null; }
+  },
+  async set(key, value){
+    const r = await fetch('/api/storage/' + encodeURIComponent(key), {
+      method:'PUT', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({value: value})
+    });
+    if(!r.ok) throw new Error('save failed: ' + r.status);
+    return {key: key, value: value};
+  },
+  async delete(key){
+    const r = await fetch('/api/storage/' + encodeURIComponent(key), {method:'DELETE'});
+    if(!r.ok) throw new Error('delete failed: ' + r.status);
+    return {key: key, deleted: true};
+  },
+  async list(prefix){
+    const r = await fetch('/api/logs');
+    if(!r.ok) return {keys: []};
+    const j = await r.json();
+    return {keys: (j.dates||[]).map(d => 'siteLog:entry:' + d)};
+  }
+};
+</script>
+<script>
+/* ---------------- 資料結構 ---------------- */
+function todayStr(){ const d=new Date(); return d.toISOString().slice(0,10); }
+function blankLog(date){
+  return {
+    date: date,
+    weekday: '',
+    weatherAM:'', weatherPM:'',
+    projectName:'', contractNo:'',
+    approvedDays:'', cumulativeDays:'', remainDays:'', extendDays:'',
+    startDate:'', endDate:'', plannedPct:'', actualPct:'',
+    items: [ {name:'',unit:'',contractQty:'',todayQty:'',cumQty:'',note:''} ],
+    specialItems: [ {code:'A',name:'',unit:'',contractQty:'',todayQty:'',cumQty:'',note:''} ],
+    materials: [ {name:'',unit:'',contractQty:'',todayQty:'',cumQty:'',note:''} ],
+    labor: [ {trade:'',todayCount:'',cumCount:'',equip:'',todayEquip:'',cumEquip:''} ],
+    needTechnician: '', // yes/no/''
+    safety1:'', safety2:'', safety3:'', safetyOther:'',
+    testRecords: [ {text:''} ], notifyVendorItems: [ {text:''} ], importantNoteItems: [ {text:''} ], signer:'',
+    companyName:'', signerImg:'',
+    customFields: [], // {label, value}
+    sheet2: {
+      pageNo:'1', pageTotal:'1',
+      items: [ {seq:'1',name:'',unit:'',contractQty:'',todayQty:'',cumQty:'',note:''} ],
+      weekPct:'', cumPct:'',
+      signerImg:''
+    }
+  };
+}
+let currentDate = todayStr();
+let log = blankLog(currentDate);
+let dateIndex = [currentDate]; // 有紀錄的日期清單
+let saveTimer = null;
+let sectionOpen = {s0:true,s1:true,s2:false,s3:false,s4:false,s5:false,s6:false,s7:false,s8:false,s9:false,s10:false};
+
+const WEEK=['日','一','二','三','四','五','六'];
+function weekdayOf(dateStr){ try{ return WEEK[new Date(dateStr+'T00:00:00').getDay()]; }catch(e){ return ''; } }
+
+/* ---------------- 儲存 (window.storage) ---------------- */
+async function loadIndex(){
+  try{
+    const r = await window.storage.get('siteLog:index', false);
+    if(r && r.value){ dateIndex = JSON.parse(r.value); }
+  }catch(e){ dateIndex = [currentDate]; }
+}
+async function saveIndex(){
+  try{ await window.storage.set('siteLog:index', JSON.stringify(dateIndex), false); }catch(e){}
+}
+function normalizeLog(obj, date){
+  const base = blankLog(date);
+  const merged = Object.assign({}, base, obj);
+  merged.sheet2 = Object.assign({}, base.sheet2, obj && obj.sheet2 ? obj.sheet2 : {});
+  if(!merged.sheet2.items || !merged.sheet2.items.length) merged.sheet2.items = base.sheet2.items;
+  if(!merged.specialItems || !merged.specialItems.length) merged.specialItems = base.specialItems;
+  if(!merged.customFields) merged.customFields = [];
+  if(!merged.testRecords || !merged.testRecords.length){
+    merged.testRecords = (obj && obj.testRecord) ? [{text: obj.testRecord}] : base.testRecords;
+  }
+  if(!merged.notifyVendorItems || !merged.notifyVendorItems.length){
+    merged.notifyVendorItems = (obj && obj.notifyVendor) ? [{text: obj.notifyVendor}] : base.notifyVendorItems;
+  }
+  if(!merged.importantNoteItems || !merged.importantNoteItems.length){
+    merged.importantNoteItems = (obj && obj.importantNote) ? [{text: obj.importantNote}] : base.importantNoteItems;
+  }
+  return merged;
+}
+async function loadLog(date){
+  try{
+    const r = await window.storage.get('siteLog:entry:'+date, false);
+    if(r && r.value){ return normalizeLog(JSON.parse(r.value), date); }
+  }catch(e){}
+  return blankLog(date);
+}
+async function persist(showToast){
+  setStatus('saving');
+  try{
+    log.weekday = weekdayOf(log.date);
+    await window.storage.set('siteLog:entry:'+log.date, JSON.stringify(log), false);
+    await window.storage.set('siteLog:lastOpen', log.date, false);
+    if(!dateIndex.includes(log.date)){ dateIndex.push(log.date); dateIndex.sort(); await saveIndex(); }
+    setStatus('ok');
+    if(showToast) showToast_('已儲存至手機');
+  }catch(e){
+    setStatus('err');
+    if(showToast) showToast_('儲存失敗，請再試一次');
+  }
+}
+function scheduleAutosave(){
+  setStatus('saving');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>persist(false), 700);
+}
+function setStatus(s){
+  const dot=document.getElementById('statusDot'); const txt=document.getElementById('statusText');
+  if(!dot||!txt) return;
+  if(s==='saving'){ dot.className='status-dot saving'; txt.textContent='自動儲存中…'; }
+  else if(s==='err'){ dot.className='status-dot saving'; txt.textContent='儲存失敗'; }
+  else { dot.className='status-dot'; txt.textContent='已同步'; }
+}
+function showToast_(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(showToast_._t);
+  showToast_._t=setTimeout(()=>t.classList.remove('show'),1800);
+}
+
+/* ---------------- 渲染 ---------------- */
+function getArr(path){
+  const parts = path.split('.');
+  let ref = log;
+  for(let i=0;i<parts.length;i++){ ref = ref[parts[i]]; }
+  return ref;
+}
+function bindVal(id, obj, key, type){
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.value = obj[key] || '';
+  el.addEventListener('input', ()=>{ obj[key]=el.value; scheduleAutosave(); });
+}
+
+function renderDateBar(){
+  const bar = document.getElementById('dateBar');
+  bar.innerHTML='';
+  const sorted = [...new Set(dateIndex)].sort();
+  sorted.forEach(d=>{
+    const p=document.createElement('div');
+    p.className='date-pill'+(d===currentDate?' active':'');
+    p.textContent = d.slice(5)+' ('+weekdayOf(d)+')';
+    p.onclick=()=>switchDate(d);
+    bar.appendChild(p);
+  });
+  const nd=document.createElement('div');
+  nd.className='date-pill newday';
+  nd.textContent='＋ 新增今日';
+  nd.onclick=()=>switchDate(todayStr());
+  bar.appendChild(nd);
+}
+
+async function switchDate(d){
+  await persist(false);
+  currentDate = d;
+  log = await loadLog(d);
+  if(!log.date) log = blankLog(d);
+  renderDateBar();
+  renderForm();
+}
+
+function sectionHead(id, num, title, sub){
+  return `<div class="card-head ${sectionOpen[id]?'open':''}" data-sec="${id}">
+    <div class="card-head-left"><div class="sec-num">${num}</div><div><div class="card-title">${title}</div>${sub?`<div class="card-sub">${sub}</div>`:''}</div></div>
+    <div class="chev ${sectionOpen[id]?'rot':''}">▾</div>
+  </div>`;
+}
+
+function itemRowsHtml(list, fields, arrName){
+  return list.map((row,idx)=>{
+    const inputs = fields.map(f=>`
+      <div class="field"><label>${f.label}</label>
+      <input type="${f.type||'text'}" data-arr="${arrName}" data-idx="${idx}" data-key="${f.key}" value="${(row[f.key]||'').toString().replace(/"/g,'&quot;')}"></div>
+    `).join('');
+    return `<div class="item-row">
+      ${list.length>1?`<div class="item-del" data-arr="${arrName}" data-idx="${idx}">✕</div>`:''}
+      <div class="grid3">${inputs}</div>
+    </div>`;
+  }).join('');
+}
+
+function escapeHtml(s){
+  return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function textListHtml(list, arrName, placeholder){
+  return list.map((row,idx)=>`
+    <div class="item-row">
+      ${list.length>1?`<div class="item-del" data-arr="${arrName}" data-idx="${idx}">✕</div>`:''}
+      <div class="field" style="margin-bottom:0;">
+        <label>第 ${idx+1} 項</label>
+        <textarea data-arr="${arrName}" data-idx="${idx}" data-key="text" placeholder="${placeholder}">${escapeHtml(row.text)}</textarea>
+      </div>
+    </div>
+  `).join('');
+}
+
+function customFieldsHtml(){
+  return log.customFields.map((f,idx)=>`
+    <div class="custom-field-row">
+      <div class="field"><label>欄位名稱</label><input type="text" data-cf="label" data-idx="${idx}" value="${(f.label||'').replace(/"/g,'&quot;')}" placeholder="例：監造單位"></div>
+      <div class="field"><label>內容</label><input type="text" data-cf="value" data-idx="${idx}" value="${(f.value||'').replace(/"/g,'&quot;')}" placeholder="請輸入"></div>
+      <div class="item-del" style="position:static; flex-shrink:0;" data-cf-del="${idx}">✕</div>
+    </div>
+  `).join('');
+}
+
+function triHtml(name, current){
+  return `<div class="tri" data-tri="${name}">
+    <button class="${current==='yes'?'active yes':''}" data-val="yes">有</button>
+    <button class="${current==='no'?'active no':''}" data-val="no">無</button>
+  </div>`;
+}
+
+function renderForm(){
+  const root = document.getElementById('formRoot');
+  root.innerHTML = `
+  <div class="card">
+    ${sectionHead('s0','0','基本資料', log.projectName || '工程名稱 / 契約 / 工期')}
+    <div class="card-body ${sectionOpen.s0?'':'hidden'}">
+      <div class="field"><label>廠商全銜 <span style="color:var(--danger);">*</span></label><input type="text" id="f_companyName" placeholder="請輸入廠商全銜"></div>
+      <div class="field"><label>工程名稱 <span style="color:var(--danger);">*</span></label><input type="text" id="f_projectName"></div>
+      <div class="grid2">
+        <div class="field"><label>契約編號 <span style="color:var(--danger);">*</span></label><input type="text" id="f_contractNo"></div>
+        <div class="field"><label>填表日期</label><input type="date" id="f_date"></div>
+      </div>
+      <div class="field"><label>本日天氣</label>
+        <div class="weather-row">
+          <div class="seg" id="seg_am"></div>
+          <div class="seg" id="seg_pm"></div>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>核定工期(天)</label><input type="number" id="f_approvedDays" min="0"></div>
+        <div class="field"><label>累計工期(天)　<span style="color:var(--text-faint);">自動計算</span></label><input type="number" id="f_cumulativeDays" readonly style="opacity:.7;"></div>
+        <div class="field"><label>剩餘工期(天)　<span style="color:var(--text-faint);">自動計算</span></label><input type="number" id="f_remainDays" readonly style="opacity:.7;"></div>
+        <div class="field"><label>工期展延(天)</label><input type="number" id="f_extendDays"></div>
+        <div class="field"><label>開工日期</label><input type="date" id="f_startDate"></div>
+        <div class="field"><label>完工日期　<span style="color:var(--text-faint);">自動計算</span></label><input type="date" id="f_endDate" readonly style="opacity:.7;"></div>
+        <div class="field"><label>預定進度(%) <span style="color:var(--danger);">*</span></label><input type="number" id="f_plannedPct" min="0" max="100"></div>
+        <div class="field"><label>實際進度(%) <span style="color:var(--danger);">*</span></label><input type="number" id="f_actualPct" min="0" max="100"></div>
+      </div>
+      <div style="margin-top:6px;">
+        <div class="card-sub" style="margin-bottom:8px;">自訂欄位（不足可自行新增）</div>
+        <div id="customFieldsWrap">${customFieldsHtml()}</div>
+        <button class="add-btn ghost" id="addCustomField">＋ 新增自訂欄位</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    ${sectionHead('s1','一','施工項目執行概況', log.items.length+' 項')}
+    <div class="card-body ${sectionOpen.s1?'':'hidden'}" id="body_items">
+      <div id="itemsWrap">${itemRowsHtml(log.items,[
+        {key:'name',label:'施工項目'},{key:'unit',label:'單位'},{key:'contractQty',label:'契約數量',type:'number'},
+        {key:'todayQty',label:'本日完成',type:'number'},{key:'cumQty',label:'累計完成',type:'number'},{key:'note',label:'備註'}
+      ],'items')}</div>
+      <button class="add-btn" data-add="items">＋ 新增施工項目</button>
+      <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--line);">
+        <div class="card-sub" style="margin-bottom:10px; font-size:12px; color:var(--text-dim);">營造業專業工程特定施工項目</div>
+        <div id="specialItemsWrap">${itemRowsHtml(log.specialItems,[
+          {key:'code',label:'類別'},{key:'name',label:'項目名稱'},{key:'unit',label:'單位'},{key:'contractQty',label:'契約數量',type:'number'},
+          {key:'todayQty',label:'本日完成',type:'number'},{key:'cumQty',label:'累計完成',type:'number'},{key:'note',label:'備註'}
+        ],'specialItems')}</div>
+        <button class="add-btn" data-add="specialItems">＋ 新增特定施工項目</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    ${sectionHead('s2','二','工地材料管理', log.materials.length+' 項')}
+    <div class="card-body ${sectionOpen.s2?'':'hidden'}">
+      <div id="materialsWrap">${itemRowsHtml(log.materials,[
+        {key:'name',label:'材料名稱'},{key:'unit',label:'單位'},{key:'contractQty',label:'契約數量',type:'number'},
+        {key:'todayQty',label:'本日使用',type:'number'},{key:'cumQty',label:'累計使用',type:'number'},{key:'note',label:'備註'}
+      ],'materials')}</div>
+      <button class="add-btn" data-add="materials">＋ 新增材料項目</button>
+    </div>
+  </div>
+
+  <div class="card">
+    ${sectionHead('s3','三','工地人員及機具管理', log.labor.length+' 項')}
+    <div class="card-body ${sectionOpen.s3?'':'hidden'}">
+      <div id="laborWrap">${itemRowsHtml(log.labor,[
+        {key:'trade',label:'工別'},{key:'todayCount',label:'本日人數',type:'number'},{key:'cumCount',label:'累計人數',type:'number'},
+        {key:'equip',label:'機具名稱'},{key:'todayEquip',label:'本日使用',type:'number'},{key:'cumEquip',label:'累計使用',type:'number'}
+      ],'labor')}</div>
+      <button class="add-btn" data-add="labor">＋ 新增人員／機具</button>
+    </div>
+  </div>
+
+  <div class="card">
+    ${sectionHead('s4','四','專業工程技術士設置')}
+    <div class="card-body ${sectionOpen.s4?'':'hidden'}">
+      <div class="check-item"><span class="clabel">本日是否有需設置技術士之專業工程</span>${triHtml('needTechnician',log.needTechnician)}</div>
+    </div>
+  </div>
+
+  <div class="card">
+    ${sectionHead('s5','五','職安衛督導與工地行政')}
+    <div class="card-body ${sectionOpen.s5?'':'hidden'}">
+      <div class="check-item"><span class="clabel">實施勤前教育（含防災害告知）</span>${triHtml('safety1',log.safety1)}</div>
+      <div class="check-item"><span class="clabel">新進勞工保險／教育訓練紀錄</span>${triHtml('safety2',log.safety2)}</div>
+      <div class="check-item"><span class="clabel">檢查勞工個人防護具</span>${triHtml('safety3',log.safety3)}</div>
+      <div class="field" style="margin-top:8px;"><label>其他事項</label><textarea id="f_safetyOther"></textarea></div>
+    </div>
+  </div>
+
+  <div class="card">
+    ${sectionHead('s6','六','施工取樣試驗紀錄', log.testRecords.length+' 項')}
+    <div class="card-body ${sectionOpen.s6?'':'hidden'}">
+      <div id="testRecordsWrap">${textListHtml(log.testRecords,'testRecords','請輸入取樣試驗紀錄')}</div>
+      <button class="add-btn" data-add="testRecords">＋ 新增取樣試驗紀錄</button>
+    </div>
+  </div>
+
+  <div class="card">
+    ${sectionHead('s7','七','通知協力廠商辦理事項', log.notifyVendorItems.length+' 項')}
+    <div class="card-body ${sectionOpen.s7?'':'hidden'}">
+      <div id="notifyVendorWrap">${textListHtml(log.notifyVendorItems,'notifyVendorItems','請輸入通知事項')}</div>
+      <button class="add-btn" data-add="notifyVendorItems">＋ 新增通知事項</button>
+    </div>
+  </div>
+
+  <div class="card">
+    ${sectionHead('s8','八','重要事項記錄', log.importantNoteItems.length+' 項')}
+    <div class="card-body ${sectionOpen.s8?'':'hidden'}">
+      <div id="importantNoteWrap">${textListHtml(log.importantNoteItems,'importantNoteItems','請輸入重要事項')}</div>
+      <button class="add-btn" data-add="importantNoteItems">＋ 新增重要事項</button>
+    </div>
+  </div>
+
+  <div class="card">
+    ${sectionHead('s10','九','填表人簽名（第一聯）')}
+    <div class="card-body ${sectionOpen.s10?'':'hidden'}">
+      <div class="field"><label>填表人姓名</label><input type="text" id="f_signer" placeholder="請輸入姓名"></div>
+      <div class="field"><label>填表人簽名</label>
+        <div class="sigpad-wrap">
+          <canvas class="sigpad-canvas" id="sigpad1"></canvas>
+          <div class="sigpad-actions"><span class="sigpad-hint">請以手指或觸控筆於上方簽名</span><button class="sigpad-clear" data-sigclear="1">清除簽名</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    ${sectionHead('s9','第二聯','完成工程詳細表', log.sheet2.items.length+' 項')}
+    <div class="card-body ${sectionOpen.s9?'':'hidden'}">
+      <div class="grid2">
+        <div class="field"><label>頁次（第幾頁）</label><input type="text" id="f_pageNo" placeholder="1"></div>
+        <div class="field"><label>共幾頁</label><input type="text" id="f_pageTotal" placeholder="1"></div>
+      </div>
+      <div class="card-sub" style="margin:2px 0 8px;">工程名稱與填報日期沿用第一聯資料</div>
+      <div id="sheet2ItemsWrap">${itemRowsHtml(log.sheet2.items,[
+        {key:'seq',label:'項次'},{key:'name',label:'工程項目'},{key:'unit',label:'單位'},
+        {key:'contractQty',label:'契約數量',type:'number'},{key:'todayQty',label:'本日完成數量',type:'number'},
+        {key:'cumQty',label:'累計完成數量',type:'number'},{key:'note',label:'備註'}
+      ],'sheet2.items')}</div>
+      <button class="add-btn" data-add="sheet2.items">＋ 新增工程項目</button>
+      <div class="grid2" style="margin-top:10px;">
+        <div class="field"><label>完成百分率－本週完成(%)</label><input type="text" id="f_weekPct"></div>
+        <div class="field"><label>完成百分率－累計完成(%)</label><input type="text" id="f_cumPct"></div>
+      </div>
+      <div class="field"><label>填表人簽名（第二聯）</label>
+        <div class="sigpad-wrap">
+          <canvas class="sigpad-canvas" id="sigpad2"></canvas>
+          <div class="sigpad-actions"><span class="sigpad-hint">請以手指或觸控筆於上方簽名</span><button class="sigpad-clear" data-sigclear="2">清除簽名</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  `;
+
+  // bind simple fields
+  bindVal('f_companyName', log,'companyName');
+  bindVal('f_projectName', log,'projectName');
+  bindVal('f_contractNo', log,'contractNo');
+  bindVal('f_approvedDays', log,'approvedDays');
+  bindVal('f_remainDays', log,'remainDays');
+  bindVal('f_extendDays', log,'extendDays');
+  bindVal('f_startDate', log,'startDate');
+  bindVal('f_plannedPct', log,'plannedPct');
+  bindVal('f_actualPct', log,'actualPct');
+  bindVal('f_safetyOther', log,'safetyOther');
+  bindVal('f_signer', log,'signer');
+  bindVal('f_pageNo', log.sheet2,'pageNo');
+  bindVal('f_pageTotal', log.sheet2,'pageTotal');
+  bindVal('f_weekPct', log.sheet2,'weekPct');
+  bindVal('f_cumPct', log.sheet2,'cumPct');
+
+  const dateEl=document.getElementById('f_date');
+  dateEl.value=log.date;
+  dateEl.addEventListener('change', async ()=>{
+    let newDate = dateEl.value || todayStr();
+    if(log.startDate && newDate < log.startDate){ newDate = log.startDate; showToast_('填表日期不可早於開工日期，已自動調整'); }
+    if(log.endDate && newDate > log.endDate){ newDate = log.endDate; showToast_('填表日期不可晚於完工日期，已自動調整'); }
+    await persist(false);
+    currentDate = newDate; log.date=newDate;
+    log = normalizeLog(Object.assign({}, log, {date:newDate}), newDate);
+    await persist(false);
+    renderDateBar(); renderForm();
+  });
+
+  /* ---- 工期／進度自動邏輯 ---- */
+  function daysBetweenInclusive(d1,d2){
+    if(!d1||!d2) return null;
+    const t1=new Date(d1+'T00:00:00'), t2=new Date(d2+'T00:00:00');
+    const diff=Math.round((t2-t1)/86400000)+1;
+    return diff>=0?diff:null;
+  }
+  function addDaysToDate(dateStr, days){
+    if(!dateStr || days===null || days===undefined || days==='') return '';
+    const n = Number(days);
+    if(isNaN(n) || n<=0) return '';
+    const d = new Date(dateStr+'T00:00:00');
+    d.setDate(d.getDate() + n - 1);
+    const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0');
+    return `${y}-${m}-${day}`;
+  }
+  function recomputeDerived(){
+    // 完工日期 = 開工日期 + 核定工期天數
+    const computedEnd = addDaysToDate(log.startDate, log.approvedDays);
+    log.endDate = computedEnd;
+    const endEl=document.getElementById('f_endDate');
+    if(endEl) endEl.value = computedEnd;
+
+    if(log.startDate) dateEl.min=log.startDate; else dateEl.removeAttribute('min');
+    if(log.endDate) dateEl.max=log.endDate; else dateEl.removeAttribute('max');
+
+    // 累計工期 = 開工日期 至 填表日期
+    const cumDays = daysBetweenInclusive(log.startDate, log.date);
+    const cumEl=document.getElementById('f_cumulativeDays');
+    if(cumEl && cumDays!=null){ log.cumulativeDays=String(cumDays); cumEl.value=log.cumulativeDays; }
+    else if(cumEl){ cumEl.value=''; log.cumulativeDays=''; }
+
+    // 剩餘工期 = 核定工期 - 累計工期
+    const remainEl=document.getElementById('f_remainDays');
+    if(remainEl){
+      const approved = log.approvedDays!=='' ? Number(log.approvedDays) : null;
+      const cum = log.cumulativeDays!=='' ? Number(log.cumulativeDays) : null;
+      if(approved!=null && cum!=null && !isNaN(approved) && !isNaN(cum)){
+        log.remainDays=String(approved-cum); remainEl.value=log.remainDays;
+      } else { remainEl.value=''; log.remainDays=''; }
+    }
+  }
+  document.getElementById('f_startDate').addEventListener('input', ()=>{ recomputeDerived(); scheduleAutosave(); });
+  document.getElementById('f_approvedDays').addEventListener('input', ()=>{ recomputeDerived(); scheduleAutosave(); });
+  function clampPct(elId,key){
+    const el=document.getElementById(elId);
+    let v=Number(el.value);
+    if(!isNaN(v) && v>100){ v=100; el.value='100'; log[key]='100'; showToast_('進度不可超過 100%'); scheduleAutosave(); }
+    else if(!isNaN(v) && v<0){ v=0; el.value='0'; log[key]='0'; showToast_('進度不可低於 0%'); scheduleAutosave(); }
+  }
+  document.getElementById('f_plannedPct').addEventListener('input', ()=>clampPct('f_plannedPct','plannedPct'));
+  document.getElementById('f_actualPct').addEventListener('input', ()=>clampPct('f_actualPct','actualPct'));
+  recomputeDerived();
+
+  // weather segments
+  const amSeg=document.getElementById('seg_am');
+  amSeg.innerHTML = ['晴','陰','雨'].map(w=>`<button data-w="weatherAM" class="${log.weatherAM===w?'active':''}">${w}(上)</button>`).join('');
+  const pmSeg=document.getElementById('seg_pm');
+  pmSeg.innerHTML = ['晴','陰','雨'].map(w=>`<button data-w="weatherPM" class="${log.weatherPM===w?'active':''}">${w}(下)</button>`).join('');
+  [amSeg,pmSeg].forEach(seg=>{
+    seg.querySelectorAll('button').forEach(b=>{
+      b.onclick=()=>{ log[b.dataset.w]=b.textContent.replace(/\(.\)/,''); scheduleAutosave(); renderForm(); };
+    });
+  });
+
+  // tri toggles
+  root.querySelectorAll('[data-tri]').forEach(g=>{
+    g.querySelectorAll('button').forEach(b=>{
+      b.onclick=()=>{ const key=g.dataset.tri; log[key] = (log[key]===b.dataset.val)?'':b.dataset.val; scheduleAutosave(); renderForm(); };
+    });
+  });
+
+  // section collapse
+  root.querySelectorAll('.card-head').forEach(h=>{
+    h.onclick=()=>{ const id=h.dataset.sec; sectionOpen[id]=!sectionOpen[id]; renderForm(); };
+  });
+
+  // dynamic array inputs
+  const overContractArrays = ['items','specialItems','sheet2.items'];
+  function checkOverContract(arrPath, idx){
+    const row = getArr(arrPath)[idx];
+    const c = parseFloat(row.contractQty);
+    const q = parseFloat(row.cumQty);
+    const warnText = '累計完成已超過契約數量';
+    const note = row.note || '';
+    const hasWarn = note.indexOf(warnText) === 0;
+    if(!isNaN(c) && !isNaN(q) && q > c){
+      if(!hasWarn){ row.note = warnText + (note ? '；'+note : ''); }
+    } else if(hasWarn){
+      row.note = note.replace(new RegExp('^'+warnText+'(；)?'), '');
+    }
+    const noteInput = root.querySelector(`input[data-arr="${arrPath}"][data-idx="${idx}"][data-key="note"]`);
+    if(noteInput) noteInput.value = row.note;
+  }
+  function checkUsageNotExceed(arrPath, idx, todayKey, cumKey){
+    const row = getArr(arrPath)[idx];
+    const today = parseFloat(row[todayKey]);
+    const cum = parseFloat(row[cumKey]);
+    if(!isNaN(today) && !isNaN(cum) && today > cum){
+      row[todayKey] = row[cumKey];
+      showToast_('本日使用不可超過累計使用，已自動調整');
+      const inp = root.querySelector(`input[data-arr="${arrPath}"][data-idx="${idx}"][data-key="${todayKey}"]`);
+      if(inp) inp.value = row[todayKey];
+    }
+  }
+  root.querySelectorAll('input[data-arr]').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      const arrPath=inp.dataset.arr, idx=+inp.dataset.idx, key=inp.dataset.key;
+      getArr(arrPath)[idx][key]=inp.value;
+      if((key==='contractQty'||key==='cumQty') && overContractArrays.includes(arrPath)){
+        checkOverContract(arrPath, idx);
+      }
+      if(arrPath==='materials' && (key==='todayQty'||key==='cumQty')){
+        checkUsageNotExceed('materials', idx, 'todayQty', 'cumQty');
+      }
+      if(arrPath==='labor' && (key==='todayEquip'||key==='cumEquip')){
+        checkUsageNotExceed('labor', idx, 'todayEquip', 'cumEquip');
+      }
+      scheduleAutosave();
+    });
+  });
+  root.querySelectorAll('textarea[data-arr]').forEach(ta=>{
+    ta.addEventListener('input', ()=>{
+      const arrPath=ta.dataset.arr, idx=+ta.dataset.idx, key=ta.dataset.key;
+      getArr(arrPath)[idx][key]=ta.value; scheduleAutosave();
+    });
+  });
+  root.querySelectorAll('.item-del[data-arr]').forEach(btn=>{
+    btn.onclick=()=>{ const idx=+btn.dataset.idx; getArr(btn.dataset.arr).splice(idx,1); scheduleAutosave(); renderForm(); };
+  });
+  root.querySelectorAll('[data-add]').forEach(btn=>{
+    btn.onclick=()=>{
+      const arr=btn.dataset.add;
+      const templates={
+        items:{name:'',unit:'',contractQty:'',todayQty:'',cumQty:'',note:''},
+        specialItems:{code:String.fromCharCode(65+log.specialItems.length),name:'',unit:'',contractQty:'',todayQty:'',cumQty:'',note:''},
+        materials:{name:'',unit:'',contractQty:'',todayQty:'',cumQty:'',note:''},
+        labor:{trade:'',todayCount:'',cumCount:'',equip:'',todayEquip:'',cumEquip:''},
+        'sheet2.items':{seq:String(log.sheet2.items.length+1),name:'',unit:'',contractQty:'',todayQty:'',cumQty:'',note:''},
+        testRecords:{text:''},
+        notifyVendorItems:{text:''},
+        importantNoteItems:{text:''}
+      };
+      getArr(arr).push(Object.assign({},templates[arr]));
+      scheduleAutosave(); renderForm();
+    };
+  });
+
+  // custom fields
+  root.querySelectorAll('[data-cf]').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      const idx=+inp.dataset.idx, key=inp.dataset.cf;
+      log.customFields[idx][key]=inp.value; scheduleAutosave();
+    });
+  });
+  root.querySelectorAll('[data-cf-del]').forEach(btn=>{
+    btn.onclick=()=>{ log.customFields.splice(+btn.dataset.cfDel,1); scheduleAutosave(); renderForm(); };
+  });
+  const addCf = document.getElementById('addCustomField');
+  if(addCf) addCf.onclick=()=>{ log.customFields.push({label:'',value:''}); scheduleAutosave(); renderForm(); };
+
+  initSigPad('sigpad1', log, 'signerImg');
+  initSigPad('sigpad2', log.sheet2, 'signerImg');
+  root.querySelectorAll('[data-sigclear]').forEach(btn=>{
+    btn.onclick=()=>{
+      const which = btn.dataset.sigclear;
+      const canvasId = which==='1'?'sigpad1':'sigpad2';
+      const target = which==='1'?log:log.sheet2;
+      const c = document.getElementById(canvasId);
+      if(c){ const ctx=c.getContext('2d'); ctx.clearRect(0,0,c.width,c.height); }
+      target.signerImg=''; scheduleAutosave();
+    };
+  });
+}
+
+/* ---------------- 簽名板 ---------------- */
+const sigPadRegistry = {};
+function resizeAllSigPads(){
+  Object.keys(sigPadRegistry).forEach(id=>{
+    const info = sigPadRegistry[id];
+    const c = document.getElementById(id);
+    if(!c) return;
+    setupSigCanvas(c, info.target, info.key, true);
+  });
+}
+function setupSigCanvas(canvas, target, key, preserveExisting){
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  const w = rect.width || canvas.parentElement.clientWidth || 300;
+  const h = 150;
+  let prevData = null;
+  if(preserveExisting && canvas.width>0){ try{ prevData = canvas.toDataURL(); }catch(e){} }
+  canvas.width = w*dpr; canvas.height = h*dpr;
+  canvas.style.width = w+'px'; canvas.style.height = h+'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr,dpr);
+  ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,w,h);
+  ctx.lineWidth=2.4; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.strokeStyle='#14202A';
+  const existing = target[key];
+  if(existing){
+    const img = new Image();
+    img.onload=()=>{ ctx.drawImage(img,0,0,w,h); };
+    img.src = existing;
+  }
+}
+function initSigPad(id, target, key){
+  const canvas = document.getElementById(id);
+  if(!canvas) return;
+  sigPadRegistry[id] = {target, key};
+  setupSigCanvas(canvas, target, key, false);
+  let drawing=false, lastX=0, lastY=0;
+  function pos(e){
+    const r = canvas.getBoundingClientRect();
+    const cx = (e.touches?e.touches[0].clientX:e.clientX) - r.left;
+    const cy = (e.touches?e.touches[0].clientY:e.clientY) - r.top;
+    return {x:cx, y:cy};
+  }
+  function start(e){ e.preventDefault(); drawing=true; const p=pos(e); lastX=p.x; lastY=p.y; }
+  function move(e){
+    if(!drawing) return; e.preventDefault();
+    const ctx = canvas.getContext('2d'); const p=pos(e);
+    ctx.beginPath(); ctx.moveTo(lastX,lastY); ctx.lineTo(p.x,p.y); ctx.stroke();
+    lastX=p.x; lastY=p.y;
+  }
+  function end(){
+    if(!drawing) return; drawing=false;
+    try{ target[key] = canvas.toDataURL('image/png'); scheduleAutosave(); }catch(e){}
+  }
+  canvas.addEventListener('mousedown', start);
+  canvas.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', end);
+  canvas.addEventListener('touchstart', start, {passive:false});
+  canvas.addEventListener('touchmove', move, {passive:false});
+  canvas.addEventListener('touchend', end);
+}
+
+/* ---------------- 匯出 ---------------- */
+function buildPlainSummary(){
+  const L = log;
+  const lines = [];
+  lines.push('公共工程施工日誌');
+  lines.push(`廠商全銜：${L.companyName||'-'}`);
+  lines.push(`日期：${L.date}（星期${weekdayOf(L.date)}） 天氣：上午 ${L.weatherAM||'-'} / 下午 ${L.weatherPM||'-'}`);
+  lines.push(`工程名稱：${L.projectName||'-'}　契約編號：${L.contractNo||'-'}`);
+  lines.push(`核定工期：${L.approvedDays||'-'}天　累計工期：${L.cumulativeDays||'-'}天　剩餘工期：${L.remainDays||'-'}天　展延：${L.extendDays||'-'}天`);
+  lines.push(`開工：${L.startDate||'-'}　完工：${L.endDate||'-'}　預定進度：${L.plannedPct||'-'}%　實際進度：${L.actualPct||'-'}%`);
+  if(L.customFields.length){
+    lines.push('－自訂欄位－');
+    L.customFields.forEach(f=>{ if(f.label||f.value) lines.push(`${f.label||'(未命名)'}：${f.value||'-'}`); });
+  }
+  lines.push('');
+  lines.push('一、施工項目執行概況');
+  L.items.forEach(i=>{ if(i.name) lines.push(`　${i.name} | 單位:${i.unit||'-'} | 契約:${i.contractQty||'-'} | 本日:${i.todayQty||'-'} | 累計:${i.cumQty||'-'} | 備註:${i.note||'-'}`); });
+  L.specialItems.forEach(i=>{ if(i.name) lines.push(`　[特定]${i.code||''}. ${i.name} | 單位:${i.unit||'-'} | 契約:${i.contractQty||'-'} | 本日:${i.todayQty||'-'} | 累計:${i.cumQty||'-'} | 備註:${i.note||'-'}`); });
+  lines.push('');
+  lines.push('二、工地材料管理');
+  L.materials.forEach(i=>{ if(i.name) lines.push(`　${i.name} | 單位:${i.unit||'-'} | 契約:${i.contractQty||'-'} | 本日:${i.todayQty||'-'} | 累計:${i.cumQty||'-'} | 備註:${i.note||'-'}`); });
+  lines.push('');
+  lines.push('三、工地人員及機具管理');
+  L.labor.forEach(i=>{ if(i.trade||i.equip) lines.push(`　工別:${i.trade||'-'} 本日:${i.todayCount||'-'} 累計:${i.cumCount||'-'} | 機具:${i.equip||'-'} 本日:${i.todayEquip||'-'} 累計:${i.cumEquip||'-'}`); });
+  lines.push('');
+  lines.push(`四、專業工程技術士設置：${L.needTechnician==='yes'?'有':(L.needTechnician==='no'?'無':'-')}`);
+  lines.push('');
+  lines.push('五、職安衛督導與工地行政');
+  lines.push(`　勤前教育：${L.safety1==='yes'?'有':(L.safety1==='no'?'無':'-')}　新進勞保紀錄：${L.safety2==='yes'?'有':(L.safety2==='no'?'無':'-')}　個人防護具：${L.safety3==='yes'?'有':(L.safety3==='no'?'無':'-')}`);
+  if(L.safetyOther) lines.push(`　其他事項：${L.safetyOther}`);
+  lines.push('');
+  lines.push(`六、施工取樣試驗紀錄：`);
+  L.testRecords.forEach((r,i)=>{ if(r.text) lines.push(`　${i+1}. ${r.text}`); });
+  lines.push('');
+  lines.push(`七、通知協力廠商辦理事項：`);
+  L.notifyVendorItems.forEach((r,i)=>{ if(r.text) lines.push(`　${i+1}. ${r.text}`); });
+  lines.push('');
+  lines.push(`八、重要事項記錄：`);
+  L.importantNoteItems.forEach((r,i)=>{ if(r.text) lines.push(`　${i+1}. ${r.text}`); });
+  lines.push('');
+  lines.push(`填表人簽名：${L.signer||'-'}${L.signerImg?'（已簽名）':''}`);
+  lines.push('');
+  lines.push('－第二聯：完成工程詳細表－');
+  L.sheet2.items.forEach(i=>{ if(i.name) lines.push(`　項次${i.seq||'-'} ${i.name} | 單位:${i.unit||'-'} | 契約:${i.contractQty||'-'} | 本日:${i.todayQty||'-'} | 累計:${i.cumQty||'-'} | 備註:${i.note||'-'}`); });
+  lines.push(`完成百分率：本週 ${L.sheet2.weekPct||'-'}％／累計 ${L.sheet2.cumPct||'-'}％`);
+  return lines.join('\n');
+}
+
+function box(cur, val){ return cur===val ? '■' : '□'; }
+function dstr(d){
+  if(!d) return {y:'',m:'',day:''};
+  const p = d.split('-'); return {y:p[0]||'', m:p[1]||'', day:p[2]||''};
+}
+function tdStyle(extra){ return `border:1px solid #000; padding:5px 6px; font-size:11.5px; vertical-align:middle; text-align:left; ${extra||''}`; }
+
+function buildPrintHtml(){
+  const L = log;
+  const sd = dstr(L.date), std = dstr(L.startDate), edd = dstr(L.endDate);
+  const itemRows = (L.items.length?L.items:[{}]).map(i=>`
+    <tr>
+      <td colspan="4" style="${tdStyle()}">${i.name||''}</td>
+      <td style="${tdStyle()}">${i.unit||''}</td>
+      <td colspan="2" style="${tdStyle('text-align:center;')}">${i.contractQty||''}</td>
+      <td colspan="2" style="${tdStyle('text-align:center;')}">${i.todayQty||''}</td>
+      <td colspan="2" style="${tdStyle('text-align:center;')}">${i.cumQty||''}</td>
+      <td colspan="2" style="${tdStyle()}">${i.note||''}</td>
+    </tr>`).join('');
+  const specialRows = (L.specialItems.length?L.specialItems:[{}]).map(i=>`
+    <tr>
+      <td colspan="4" style="${tdStyle()}">${i.code?i.code+'. ':''}${i.name||''}</td>
+      <td style="${tdStyle()}">${i.unit||''}</td>
+      <td colspan="2" style="${tdStyle('text-align:center;')}">${i.contractQty||''}</td>
+      <td colspan="2" style="${tdStyle('text-align:center;')}">${i.todayQty||''}</td>
+      <td colspan="2" style="${tdStyle('text-align:center;')}">${i.cumQty||''}</td>
+      <td colspan="2" style="${tdStyle()}">${i.note||''}</td>
+    </tr>`).join('');
+  const matRows = (L.materials.length?L.materials:[{}]).map(i=>`
+    <tr>
+      <td colspan="4" style="${tdStyle()}">${i.name||''}</td>
+      <td style="${tdStyle()}">${i.unit||''}</td>
+      <td colspan="2" style="${tdStyle('text-align:center;')}">${i.contractQty||''}</td>
+      <td colspan="2" style="${tdStyle('text-align:center;')}">${i.todayQty||''}</td>
+      <td colspan="2" style="${tdStyle('text-align:center;')}">${i.cumQty||''}</td>
+      <td colspan="2" style="${tdStyle()}">${i.note||''}</td>
+    </tr>`).join('');
+  const laborRows = (L.labor.length?L.labor:[{}]).map(i=>`
+    <tr>
+      <td colspan="2" style="${tdStyle()}">${i.trade||''}</td>
+      <td colspan="2" style="${tdStyle('text-align:center;')}">${i.todayCount||''}</td>
+      <td colspan="3" style="${tdStyle('text-align:center;')}">${i.cumCount||''}</td>
+      <td colspan="2" style="${tdStyle()}">${i.equip||''}</td>
+      <td colspan="2" style="${tdStyle('text-align:center;')}">${i.todayEquip||''}</td>
+      <td colspan="2" style="${tdStyle('text-align:center;')}">${i.cumEquip||''}</td>
+    </tr>`).join('');
+  const customLine = L.customFields.filter(f=>f.label||f.value).map(f=>`${f.label||''}：${f.value||''}`).join('　　');
+
+  const sigImgTag = L.signerImg ? `<img src="${L.signerImg}" style="height:34px; vertical-align:middle;">` : '';
+  return `
+  <div style="text-align:center; font-weight:bold; font-size:14px; letter-spacing:2px; min-height:18px;">${L.companyName||'廠　商　全　銜'}</div>
+  <div style="display:flex; justify-content:space-between; align-items:flex-end; margin:4px 0 8px;">
+    <div style="font-weight:bold; font-size:10px;">第一聯</div>
+    <div style="font-weight:bold; font-size:18px; letter-spacing:3px;">公共工程施工日誌</div>
+    <div style="width:40px;"></div>
+  </div>
+  <div style="font-size:11.5px; margin-bottom:6px;">
+    本日天氣：上午　${L.weatherAM||'　　'}　　下午　${L.weatherPM||'　　'}　　　　填表日期：${sd.y||'　'}年${sd.m||'　'}月${sd.day||'　'}日（星期${weekdayOf(L.date)||'　'}）
+  </div>
+  <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
+    <tr>
+      <td colspan="3" style="${tdStyle('font-weight:bold;')}">工程名稱</td>
+      <td colspan="4" style="${tdStyle()}">${L.projectName||''}</td>
+      <td colspan="3" style="${tdStyle('font-weight:bold;')}">契約編號</td>
+      <td colspan="3" style="${tdStyle()}">${L.contractNo||''}</td>
+    </tr>
+    <tr>
+      <td style="${tdStyle('font-weight:bold;')}">核定工期</td>
+      <td colspan="2" style="${tdStyle('text-align:center;')}">${L.approvedDays||''}　天</td>
+      <td colspan="3" style="${tdStyle('font-weight:bold;')}">累計工期</td>
+      <td style="${tdStyle('text-align:center;')}">${L.cumulativeDays||''}　天</td>
+      <td style="${tdStyle('font-weight:bold;')}">剩餘工期</td>
+      <td colspan="2" style="${tdStyle('text-align:center;')}">${L.remainDays||''}　天</td>
+      <td colspan="2" style="${tdStyle('font-weight:bold;')}">工期展延天數</td>
+      <td style="${tdStyle('text-align:center;')}">${L.extendDays||''}　天</td>
+    </tr>
+    <tr>
+      <td colspan="3" style="${tdStyle('font-weight:bold;')}">開工日期</td>
+      <td colspan="4" style="${tdStyle('text-align:center;')}">${std.y||'　'}年${std.m||'　'}月${std.day||'　'}日</td>
+      <td colspan="3" style="${tdStyle('font-weight:bold;')}">完工日期</td>
+      <td colspan="3" style="${tdStyle('text-align:center;')}">${edd.y||'　'}年${edd.m||'　'}月${edd.day||'　'}日</td>
+    </tr>
+    <tr>
+      <td colspan="3" style="${tdStyle('font-weight:bold;')}">預定進度(%)</td>
+      <td colspan="4" style="${tdStyle('text-align:center;')}">${L.plannedPct||''}</td>
+      <td colspan="3" style="${tdStyle('font-weight:bold;')}">實際進度(%)</td>
+      <td colspan="3" style="${tdStyle('text-align:center;')}">${L.actualPct||''}</td>
+    </tr>
+    <tr><td colspan="13" style="${tdStyle('font-weight:bold; text-align:left;')}">一、依施工計畫書執行按圖施工概況（含約定之重要施工項目及完成數量等）：</td></tr>
+    <tr>
+      <td colspan="4" style="${tdStyle('font-weight:bold; text-align:left;')}">施工項目</td>
+      <td style="${tdStyle('font-weight:bold; text-align:center;')}">單位</td>
+      <td colspan="2" style="${tdStyle('font-weight:bold; text-align:center;')}">契約數量</td>
+      <td colspan="2" style="${tdStyle('font-weight:bold; text-align:center;')}">本日完成數量</td>
+      <td colspan="2" style="${tdStyle('font-weight:bold; text-align:center;')}">累計完成數量</td>
+      <td colspan="2" style="${tdStyle('font-weight:bold; text-align:center;')}">備註</td>
+    </tr>
+    ${itemRows}
+    <tr><td colspan="13" style="${tdStyle('font-weight:bold;')}">營造業專業工程特定施工項目</td></tr>
+    ${specialRows}
+    <tr><td colspan="13" style="${tdStyle('font-weight:bold; text-align:left;')}">二、工地材料管理概況（含約定之重要材料使用狀況及數量等）：</td></tr>
+    <tr>
+      <td colspan="4" style="${tdStyle('font-weight:bold; text-align:left;')}">材料名稱</td>
+      <td style="${tdStyle('font-weight:bold; text-align:center;')}">單位</td>
+      <td colspan="2" style="${tdStyle('font-weight:bold; text-align:center;')}">契約數量</td>
+      <td colspan="2" style="${tdStyle('font-weight:bold; text-align:center;')}">本日使用數量</td>
+      <td colspan="2" style="${tdStyle('font-weight:bold; text-align:center;')}">累計使用數量</td>
+      <td colspan="2" style="${tdStyle('font-weight:bold; text-align:center;')}">備註</td>
+    </tr>
+    ${matRows}
+    <tr><td colspan="13" style="${tdStyle('font-weight:bold; text-align:left;')}">三、工地人員及機具管理（含約定之出工人數及機具使用情形及數量）：</td></tr>
+    <tr>
+      <td colspan="2" style="${tdStyle('font-weight:bold; text-align:left;')}">工別</td>
+      <td colspan="2" style="${tdStyle('font-weight:bold; text-align:center;')}">本日人數</td>
+      <td colspan="3" style="${tdStyle('font-weight:bold; text-align:center;')}">累計人數</td>
+      <td colspan="2" style="${tdStyle('font-weight:bold; text-align:center;')}">機具名稱</td>
+      <td colspan="2" style="${tdStyle('font-weight:bold; text-align:center;')}">本日使用數量</td>
+      <td colspan="2" style="${tdStyle('font-weight:bold; text-align:center;')}">累計使用數量</td>
+    </tr>
+    ${laborRows}
+    <tr><td colspan="13" style="${tdStyle('text-align:left;')}">四、本日施工項目是否有須依「營造業專業工程特定施工項目應置之技術士種類、比率或人數標準表」規定應設置技術士之專業工程：${box(L.needTechnician,'yes')}有　${box(L.needTechnician,'no')}無（此項如勾選"有"，則應填寫後附「公共工程施工日誌之技術士簽章表」）</td></tr>
+    <tr><td colspan="13" style="${tdStyle('text-align:left;')}">
+      <div style="font-weight:bold; margin-bottom:3px;">五、工地職業安全衛生事項之督導、公共環境與安全之維護及其他工地行政事務：</div>
+      <div>(一)施工前檢查事項：</div>
+      <div>1.實施勤前教育(含工地預防災變及危害告知)：${box(L.safety1,'yes')}有　${box(L.safety1,'no')}無</div>
+      <div>2.確認新進勞工是否提報勞工保險(或其他商業保險)資料及安全衛生教育訓練紀錄：${box(L.safety2,'yes')}有　${box(L.safety2,'no')}無</div>
+      <div>3.檢查勞工個人防護具：${box(L.safety3,'yes')}有　${box(L.safety3,'no')}無</div>
+      <div>(二)其他事項：${L.safetyOther||''}</div>
+    </td></tr>
+    <tr><td colspan="13" style="${tdStyle('text-align:left;')}">六、施工取樣試驗紀錄：${L.testRecords.map((r,i)=>r.text?`${i+1}. ${r.text}`:'').filter(Boolean).join('　')}</td></tr>
+    <tr><td colspan="13" style="${tdStyle('text-align:left;')}">七、通知協力廠商辦理事項：${L.notifyVendorItems.map((r,i)=>r.text?`${i+1}. ${r.text}`:'').filter(Boolean).join('　')}</td></tr>
+    <tr><td colspan="13" style="${tdStyle('text-align:left;')}">八、重要事項記錄：${L.importantNoteItems.map((r,i)=>r.text?`${i+1}. ${r.text}`:'').filter(Boolean).join('　')}${customLine?('　｜　'+customLine):''}</td></tr>
+    <tr><td colspan="13" style="${tdStyle('height:44px; text-align:left;')}">填表人（簽名，註5）：${L.signer||''}　${sigImgTag}</td></tr>
+  </table>
+  <div style="font-size:9px; margin-top:6px; line-height:1.55;">
+    註：1.本施工日誌應按日填報，材料名稱應與契約書內單價分析表一致，並依核定之施工計畫書規定填報。本施工日誌分為二聯，填寫一式三份，廠商及監造單位各留存一份隨時備查，一份送主辦機關。<br>
+    2.如完成辦理契約變更或工期展延（含不計工期天數），應填寫修正核定後之契約工期與預定竣工日期，且應依修正核定後進度網圖計算累計預定進度及累計實際進度；工程項目依照契約詳細表選擇重要項目填入。<br>
+    3.契約工期如有修正，應填修正後之契約工期，含展延工期及不計工期天數；如有依契約變更設計，預定進度及實際進度應填變更設計後計算之進度。<br>
+    4.預定進度與實際進度應於每周六及月底估計填寫一次。<br>
+    5.本工程依營造業法第三十條規定須置工地主任者，由工地主任簽章；依上開規定免置工地主任者，則由營造業法第三十二條第二項所定之人員簽章。廠商非屬營造業者，由工地負責人簽章。
+  </div>`;
+}
+
+function buildPrintHtml2(){
+  const L = log; const S = L.sheet2;
+  const fd = dstr(L.date);
+  const sigImgTag = S.signerImg ? `<img src="${S.signerImg}" style="height:34px; vertical-align:middle;">` : '';
+  const rows = (S.items.length?S.items:[{}]).map(i=>`
+    <tr>
+      <td style="${tdStyle('text-align:center;')}">${i.seq||''}</td>
+      <td colspan="3" style="${tdStyle()}">${i.name||''}</td>
+      <td style="${tdStyle('text-align:center;')}">${i.unit||''}</td>
+      <td colspan="2" style="${tdStyle('text-align:center;')}">${i.contractQty||''}</td>
+      <td colspan="2" style="${tdStyle('text-align:center;')}">${i.todayQty||''}</td>
+      <td colspan="2" style="${tdStyle('text-align:center;')}">${i.cumQty||''}</td>
+      <td colspan="2" style="${tdStyle()}">${i.note||''}</td>
+    </tr>`).join('');
+  return `
+  <div style="text-align:center; font-weight:bold; font-size:14px; letter-spacing:2px; min-height:18px;">${L.companyName||'廠　商　全　銜'}</div>
+  <div style="text-align:center; font-weight:bold; font-size:18px; letter-spacing:3px; margin:4px 0;">公共工程施工日誌</div>
+  <div style="display:flex; justify-content:space-between; font-size:11.5px; margin-bottom:8px;">
+    <div style="font-weight:bold;">第二聯　完成工程詳細表</div>
+    <div>工程名稱：${L.projectName||''}　　填報日期：${fd.y||'　'}年${fd.m||'　'}月${fd.day||'　'}日</div>
+  </div>
+  <div style="text-align:right; font-size:11px; margin-bottom:6px;">第 ${S.pageNo||''} 頁共 ${S.pageTotal||''} 頁</div>
+  <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
+    <tr>
+      <td style="${tdStyle('font-weight:bold; text-align:center;')}">項次</td>
+      <td colspan="3" style="${tdStyle('font-weight:bold; text-align:center;')}">工程項目</td>
+      <td style="${tdStyle('font-weight:bold; text-align:center;')}">單位</td>
+      <td colspan="2" style="${tdStyle('font-weight:bold; text-align:center;')}">契約數量(註3)</td>
+      <td colspan="2" style="${tdStyle('font-weight:bold; text-align:center;')}">本日完成數量</td>
+      <td colspan="2" style="${tdStyle('font-weight:bold; text-align:center;')}">累計完成數量</td>
+      <td colspan="2" style="${tdStyle('font-weight:bold; text-align:center;')}">備註</td>
+    </tr>
+    ${rows}
+    <tr>
+      <td colspan="14" style="${tdStyle()}">完成百分率(註2)：本週完成 ${S.weekPct||''} ％；累計完成 ${S.cumPct||''} ％</td>
+    </tr>
+    <tr>
+      <td colspan="14" style="${tdStyle('height:44px;')}">填表人（簽名，註4）：${L.signer||''}　${sigImgTag}</td>
+    </tr>
+  </table>
+  <div style="font-size:9px; margin-top:6px; line-height:1.55;">
+    註：1.本施工日誌不得塗改，各機關得依業務性質參酌調整之。<br>
+    2.完成百分率每週六及月底估計乙次，工程開工應先將每項工程項目按其價款估定所估之百分率，則以後估算完成總百分率時較為簡易且不致有誤。<br>
+    3.如辦理契約變更，應填寫修正核定後之契約數量。<br>
+    4.本工程依營造業法第三十條規定須置工地主任者，由工地主任簽章；依上開規定免置工地主任者，則由營造業法第三十二條第二項所定之人員簽章。廠商非屬營造業者，由工地負責人簽章。
+  </div>`;
+}
+
+async function renderTplToPdf(doc, html, isFirst){
+  const tpl = document.getElementById('printTemplate');
+  tpl.innerHTML = html;
+  await new Promise(r=>setTimeout(r,60));
+  const canvas = await html2canvas(tpl, {scale:2, backgroundColor:'#ffffff', useCORS:true});
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const imgW = pageW;
+  const imgH = canvas.height * (imgW / canvas.width);
+  if(imgH <= pageH){
+    if(!isFirst) doc.addPage();
+    doc.addImage(canvas.toDataURL('image/jpeg',0.95), 'JPEG', 0, 0, imgW, imgH);
+  } else {
+    let renderedH = 0;
+    const pxPerPagePt = canvas.width / imgW;
+    const pageHpx = pageH * pxPerPagePt;
+    let firstSlice = true;
+    while(renderedH < canvas.height){
+      const sliceH = Math.min(pageHpx, canvas.height - renderedH);
+      const sliceCanvas = document.createElement('canvas');
+      sliceCanvas.width = canvas.width; sliceCanvas.height = sliceH;
+      const ctx = sliceCanvas.getContext('2d');
+      ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,sliceCanvas.width, sliceCanvas.height);
+      ctx.drawImage(canvas, 0, renderedH, canvas.width, sliceH, 0, 0, canvas.width, sliceH);
+      if(!(isFirst && firstSlice)) doc.addPage();
+      doc.addImage(sliceCanvas.toDataURL('image/jpeg',0.95), 'JPEG', 0, 0, imgW, sliceH / pxPerPagePt);
+      renderedH += sliceH; firstSlice = false;
+    }
+  }
+}
+
+/* ---------------- 必填欄位驗證 ---------------- */
+function validateRequiredFields(){
+  const missing = [];
+  if(!log.companyName || !log.companyName.trim()) missing.push('廠商全銜');
+  if(!log.projectName || !log.projectName.trim()) missing.push('工程名稱');
+  if(!log.contractNo || !log.contractNo.trim()) missing.push('契約編號');
+  if(log.plannedPct===''||log.plannedPct===null||log.plannedPct===undefined) missing.push('預定進度(%)');
+  if(log.actualPct===''||log.actualPct===null||log.actualPct===undefined) missing.push('實際進度(%)');
+  return missing;
+}
+function showRequiredModal(missing){
+  const msg = document.getElementById('requiredModalMsg');
+  msg.innerHTML = '尚未填寫：' + missing.map(m=>`<b style="color:var(--warn);">${m}</b>`).join('、');
+  document.getElementById('requiredModal').classList.add('show');
+}
+function checkRequiredOrWarn(){
+  const missing = validateRequiredFields();
+  if(missing.length){ showRequiredModal(missing); return false; }
+  return true;
+}
+function filePrefix(){
+  const raw = (log.contractNo || '').trim();
+  if(!raw) return '';
+  const safe = raw.replace(/[\\/:*?"<>|]/g, '_');
+  return safe + '_';
+}
+
+async function generatePdfDoc(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({unit:'pt', format:'a4'});
+  await renderTplToPdf(doc, buildPrintHtml(), true);
+  await renderTplToPdf(doc, buildPrintHtml2(), false);
+  return doc;
+}
+
+async function exportPdf(){
+  showToast_('正在產生 PDF…');
+  try{
+    const doc = await generatePdfDoc();
+    doc.save(`${filePrefix()}施工日誌_${log.date}.pdf`);
+    showToast_('PDF 已匯出至手機下載');
+  } catch(e){
+    showToast_('PDF 產生失敗，請再試一次');
+  }
+}
+
+function csvEscape(s){ s = (s===undefined||s===null)?'':String(s); return '"'+s.replace(/"/g,'""')+'"'; }
+function buildCsvString(){
+  const L=log; const rows=[];
+  rows.push(['類別','欄位1','欄位2','欄位3','欄位4','欄位5','欄位6']);
+  rows.push(['基本資料','廠商全銜',L.companyName,'','','','']);
+  rows.push(['基本資料','日期',L.date,'星期',weekdayOf(L.date),'天氣(上/下)',`${L.weatherAM}/${L.weatherPM}`]);
+  rows.push(['基本資料','工程名稱',L.projectName,'契約編號',L.contractNo,'','']);
+  rows.push(['基本資料','核定工期',L.approvedDays,'累計工期',L.cumulativeDays,'剩餘工期',L.remainDays]);
+  rows.push(['基本資料','開工日期',L.startDate,'完工日期',L.endDate,'展延天數',L.extendDays]);
+  rows.push(['基本資料','預定進度%',L.plannedPct,'實際進度%',L.actualPct,'','']);
+  L.customFields.forEach(f=>rows.push(['自訂欄位',f.label,f.value,'','','','']));
+  rows.push(['','','','','','','']);
+  rows.push(['一、施工項目','項目','單位','契約數量','本日完成','累計完成','備註']);
+  L.items.forEach(i=>rows.push(['施工項目',i.name,i.unit,i.contractQty,i.todayQty,i.cumQty,i.note]));
+  rows.push(['','','','','','','']);
+  rows.push(['營造業專業工程特定施工項目','類別','項目名稱','單位','契約數量','本日完成','累計完成']);
+  L.specialItems.forEach(i=>rows.push(['特定施工項目',i.code,i.name,i.unit,i.contractQty,i.todayQty,i.cumQty]));
+  rows.push(['','','','','','','']);
+  rows.push(['二、材料管理','材料名稱','單位','契約數量','本日使用','累計使用','備註']);
+  L.materials.forEach(i=>rows.push(['材料管理',i.name,i.unit,i.contractQty,i.todayQty,i.cumQty,i.note]));
+  rows.push(['','','','','','','']);
+  rows.push(['三、人員機具','工別','本日人數','累計人數','機具名稱','本日使用','累計使用']);
+  L.labor.forEach(i=>rows.push(['人員機具',i.trade,i.todayCount,i.cumCount,i.equip,i.todayEquip,i.cumEquip]));
+  rows.push(['','','','','','','']);
+  rows.push(['四、技術士設置',L.needTechnician==='yes'?'有':(L.needTechnician==='no'?'無':''),'','','','','']);
+  rows.push(['五、職安衛','勤前教育',L.safety1,'新進勞保',L.safety2,'防護具',L.safety3]);
+  rows.push(['五、職安衛-其他',L.safetyOther,'','','','','']);
+  L.testRecords.forEach((r,i)=>rows.push(['六、取樣試驗',`項${i+1}`,r.text,'','','','']));
+  L.notifyVendorItems.forEach((r,i)=>rows.push(['七、通知協力廠商',`項${i+1}`,r.text,'','','','']));
+  L.importantNoteItems.forEach((r,i)=>rows.push(['八、重要事項',`項${i+1}`,r.text,'','','','']));
+  rows.push(['填表人',L.signer,'','','','','']);
+  rows.push(['','','','','','','']);
+  rows.push(['第二聯：完成工程詳細表','項次','工程項目','單位','契約數量','本日完成數量','累計完成數量']);
+  L.sheet2.items.forEach(i=>rows.push(['完成工程詳細表',i.seq,i.name,i.unit,i.contractQty,i.todayQty,i.cumQty]));
+  rows.push(['第二聯-完成百分率','本週完成%',L.sheet2.weekPct,'累計完成%',L.sheet2.cumPct,'','']);
+  rows.push(['第二聯-頁次',L.sheet2.pageNo,'共',L.sheet2.pageTotal,'頁','','']);
+  return '\uFEFF' + rows.map(r=>r.map(csvEscape).join(',')).join('\r\n');
+}
+function exportCsv(){
+  const csv = buildCsvString();
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download=`${filePrefix()}施工日誌_${log.date}.csv`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast_('CSV 已匯出至手機下載');
+}
+
+/* ---------------- 全部資料備份匯出／匯入（換手機共用資料） ---------------- */
+async function exportAllDataJson(){
+  showToast_('正在打包全部資料…');
+  try{
+    const bundle = {app:'siteLogApp', exportedAt:new Date().toISOString(), dateIndex:[...new Set(dateIndex)].sort(), entries:{}};
+    for(const d of bundle.dateIndex){
+      bundle.entries[d] = await loadLog(d);
+    }
+    const json = JSON.stringify(bundle, null, 0);
+    const blob = new Blob([json], {type:'application/json;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `${filePrefix()}施工日誌_全部資料備份_${todayStr()}.json`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast_('已匯出全部資料備份，可傳到其他手機匯入');
+  }catch(e){
+    showToast_('備份匯出失敗，請再試一次');
+  }
+}
+function triggerImportPicker(){
+  document.getElementById('importFileInput').click();
+}
+async function handleImportFile(file){
+  try{
+    const text = await file.text();
+    const bundle = JSON.parse(text);
+    if(!bundle || !bundle.entries){ showToast_('檔案格式不正確'); return; }
+    const dates = Object.keys(bundle.entries);
+    for(const d of dates){
+      const normalized = normalizeLog(bundle.entries[d], d);
+      await window.storage.set('siteLog:entry:'+d, JSON.stringify(normalized), false);
+      if(!dateIndex.includes(d)) dateIndex.push(d);
+    }
+    dateIndex = [...new Set(dateIndex)].sort();
+    await saveIndex();
+    log = await loadLog(currentDate);
+    if(!dateIndex.includes(currentDate) && dates.length){ currentDate = dates.sort()[dates.length-1]; log = await loadLog(currentDate); }
+    renderDateBar(); renderForm();
+    showToast_(`已匯入 ${dates.length} 筆日誌資料`);
+  }catch(e){
+    showToast_('匯入失敗，請確認檔案是否為本 App 匯出的備份檔');
+  }
+}
+
+/* ---------------- 分享 ---------------- */
+async function shareBlobFile(blob, filename, mimeType){
+  try{
+    const file = new File([blob], filename, {type:mimeType});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file], title:filename});
+      return;
+    }
+  }catch(e){ /* 使用者取消分享或不支援，改用下載 */ }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast_('裝置不支援直接分享檔案，已改為下載，請至下載資料夾手動傳送至 LINE');
+}
+function shareTextSummary(){
+  const text = buildPlainSummary();
+  const shortText = text.length>900 ? text.slice(0,900)+'\n…（內容過長，完整內容請見匯出檔案）' : text;
+  if(window.AndroidBridge && window.AndroidBridge.shareText){
+    window.AndroidBridge.shareText(shortText);
+  } else {
+    const url = 'https://line.me/R/msg/text/?' + encodeURIComponent(shortText);
+    window.open(url, '_blank');
+  }
+}
+async function sharePdfFile(){
+  showToast_('正在產生 PDF…');
+  try{
+    const doc = await generatePdfDoc();
+    const filename = `${filePrefix()}施工日誌_${log.date}.pdf`;
+    if(window.AndroidBridge && window.AndroidBridge.shareFile){
+      const dataUri = doc.output('datauristring');
+      window.AndroidBridge.shareFile(dataUri.split(',')[1], filename, 'application/pdf');
+    } else {
+      const blob = doc.output('blob');
+      await shareBlobFile(blob, filename, 'application/pdf');
+    }
+  }catch(e){
+    showToast_('PDF 產生失敗，請再試一次');
+  }
+}
+async function shareCsvFile(){
+  const csv = buildCsvString();
+  const filename = `${filePrefix()}施工日誌_${log.date}.csv`;
+  if(window.AndroidBridge && window.AndroidBridge.shareFile){
+    const base64 = btoa(unescape(encodeURIComponent(csv)));
+    window.AndroidBridge.shareFile(base64, filename, 'text/csv');
+  } else {
+    const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+    await shareBlobFile(blob, filename, 'text/csv');
+  }
+}
+
+/* ---------------- 事件綁定 ---------------- */
+document.getElementById('btnSave').onclick = ()=>{ if(!checkRequiredOrWarn()) return; persist(true); };
+document.getElementById('btnExport').onclick = ()=>document.getElementById('exportModal').classList.add('show');
+document.getElementById('expCancel').onclick = ()=>document.getElementById('exportModal').classList.remove('show');
+document.getElementById('expPdf').onclick = ()=>{ if(!checkRequiredOrWarn()) return; document.getElementById('exportModal').classList.remove('show'); exportPdf(); };
+document.getElementById('expCsv').onclick = ()=>{ if(!checkRequiredOrWarn()) return; document.getElementById('exportModal').classList.remove('show'); exportCsv(); };
+document.getElementById('expJson').onclick = ()=>{ if(!checkRequiredOrWarn()) return; document.getElementById('exportModal').classList.remove('show'); exportAllDataJson(); };
+document.getElementById('impJson').onclick = ()=>{ document.getElementById('exportModal').classList.remove('show'); triggerImportPicker(); };
+document.getElementById('importFileInput').addEventListener('change', (e)=>{
+  const file = e.target.files && e.target.files[0];
+  if(file){ handleImportFile(file); }
+  e.target.value = '';
+});
+document.getElementById('btnShare').onclick = ()=>document.getElementById('shareModal').classList.add('show');
+document.getElementById('shareCancel').onclick = ()=>document.getElementById('shareModal').classList.remove('show');
+document.getElementById('shareText').onclick = ()=>{ document.getElementById('shareModal').classList.remove('show'); shareTextSummary(); };
+document.getElementById('sharePdf').onclick = ()=>{ if(!checkRequiredOrWarn()) return; document.getElementById('shareModal').classList.remove('show'); sharePdfFile(); };
+document.getElementById('shareCsv').onclick = ()=>{ if(!checkRequiredOrWarn()) return; document.getElementById('shareModal').classList.remove('show'); shareCsvFile(); };
+document.getElementById('requiredModalOk').onclick = ()=>document.getElementById('requiredModal').classList.remove('show');
+document.getElementById('btnExit').onclick = ()=>document.getElementById('exitModal').classList.add('show');
+document.getElementById('exitCancel').onclick = ()=>document.getElementById('exitModal').classList.remove('show');
+document.getElementById('exitConfirm').onclick = async ()=>{
+  await persist(false);
+  document.body.innerHTML = `<div style="height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0D1417;color:#8CA0AC;font-family:${'-apple-system,BlinkMacSystemFont,\'Noto Sans TC\',sans-serif'}">
+    <div style="font-size:40px;margin-bottom:10px;">🛠️</div>
+    <div style="color:#E8EEF2;font-size:16px;font-weight:700;margin-bottom:6px;">已儲存並退出施工日誌</div>
+    <div style="font-size:12px;font-family:monospace;letter-spacing:.04em;">創作者：HHHuang</div>
+  </div>`;
+  try{ window.close(); }catch(e){}
+};
+
+/* ---------------- 初始化 ---------------- */
+(async function init(){
+  await loadIndex();
+  let lastOpen = null;
+  try{ const r=await window.storage.get('siteLog:lastOpen', false); if(r&&r.value) lastOpen=r.value; }catch(e){}
+  currentDate = (lastOpen && dateIndex.includes(lastOpen)) ? lastOpen : (dateIndex[dateIndex.length-1] || todayStr());
+  log = await loadLog(currentDate);
+  if(!log.date) log = blankLog(currentDate);
+  renderDateBar();
+  renderForm();
+  setStatus('ok');
+  window.addEventListener('resize', ()=>{ resizeAllSigPads(); });
+})();
+</script>
+</body>
+</html>

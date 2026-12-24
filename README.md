@@ -1,0 +1,79 @@
+# 施工日誌（Construction Log）
+
+桃園市公共工程「施工日誌」填寫工具的 Rust 服務版：單一 axum binary 內嵌前端頁面，
+日誌資料由後端持久化儲存，取代原單檔 HTML 的瀏覽器儲存。
+
+**創作者：HHHuang**，MIT 授權（見 [LICENSE](LICENSE)）。
+
+## 功能
+
+- 依日期建立/切換施工日誌，自動儲存（700ms debounce），重開自動還原上次開啟日期
+- 基本資料：工程名稱、契約編號、天氣（上/下午）、核定/累計/剩餘/展延工期、
+  開工/竣工日期、預定/實際進度（工期與進度自動推算）
+- 一、施工項目執行概況（契約數量/今日完成/累計完成，超量檢核）
+- 二、工地材料管理；三、工地人員及機具管理；四、專業工程技術士設置
+- 五、職安衛督導與工地行政（三態勾選）；六、施工取樣試驗紀錄
+- 七、通知協力廠商辦理事項；八、重要事項記錄；自訂欄位
+- 第二聯「完成工程詳細表」；填表人手寫簽名（雙聯）
+- 匯出 PDF / CSV / JSON 全量備份；匯入 JSON 備份還原
+- 分享：文字摘要（LINE）、PDF、CSV（Web Share / 下載）
+
+## 架構
+
+```
+瀏覽器 ── GET / ──────────────► axum 內嵌 index.html（include_str!）
+        ── /api/storage/{key} ─► key-value 持久化（白名單 key、原子寫入）
+        ── /api/logs ─────────► 已存日誌日期清單
+```
+
+- 後端：Rust + axum + tokio，綁 `127.0.0.1:8892`（`PORT` 環境變數可改）
+- 前端：原單檔 HTML，`window.storage` 以 shim 改走後端 API；PDF 產生用
+  jsPDF + html2canvas（CDN，離線時匯出 PDF 不可用，填寫/儲存不受影響）
+- 資料：`data/logs/YYYY-MM-DD.json`（每日一檔）、`data/index.json`、
+  `data/lastOpen.txt`；`DATA_DIR` 環境變數可改資料目錄
+- 安全：key 白名單（僅 `siteLog:index`、`siteLog:lastOpen`、
+  `siteLog:entry:YYYY-MM-DD`），防路徑穿越；單筆上限 5MB；寫入前驗證
+  JSON 與日期一致性
+
+## 建置與執行
+
+```bash
+cargo build --release
+./target/release/construction-log        # http://127.0.0.1:8892
+PORT=9000 DATA_DIR=/path/to/data ./target/release/construction-log
+```
+
+systemd user service 範例：
+
+```ini
+[Unit]
+Description=Construction log (Rust)
+After=network.target
+
+[Service]
+WorkingDirectory=%h/projects/construction-log
+ExecStart=%h/projects/construction-log/target/release/construction-log
+Environment=PORT=8892
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+```
+
+## API
+
+| 方法 | 路徑 | 說明 |
+|---|---|---|
+| GET | `/` | 前端頁面 |
+| GET | `/api/health` | 健康檢查 |
+| GET | `/api/logs` | 已存日誌日期清單 `{"dates":[...]}` |
+| GET | `/api/storage/{key}` | 讀取（key 需 URL-encode） |
+| PUT | `/api/storage/{key}` | 寫入 `{"value":"..."}` |
+| DELETE | `/api/storage/{key}` | 刪除 |
+
+## 限制
+
+- 僅綁本機 127.0.0.1，無帳號驗證；對外提供服務前請自行加反向代理與驗證
+- jsPDF/html2canvas 走 CDN；離線環境 PDF 匯出不可用
+- 資料為本機檔案，請自行備份 `data/` 目錄
