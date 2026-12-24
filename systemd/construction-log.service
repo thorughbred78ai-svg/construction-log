@@ -1,0 +1,14 @@
+[Unit]
+Description=Construction log (Rust)
+After=network.target
+
+[Service]
+WorkingDirectory=%h/projects/construction-log
+ExecStart=%h/projects/construction-log/target/release/construction-log
+Environment=PORT=8892
+Environment=IDLE_TIMEOUT_SECS=600
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

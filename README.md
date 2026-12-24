@@ -56,6 +56,7 @@ After=network.target
 WorkingDirectory=%h/projects/construction-log
 ExecStart=%h/projects/construction-log/target/release/construction-log
 Environment=PORT=8892
+Environment=IDLE_TIMEOUT_SECS=600
 Restart=on-failure
 RestartSec=5
 
@@ -73,6 +74,25 @@ WantedBy=default.target
 | GET | `/api/storage/{key}` | 讀取（key 需 URL-encode） |
 | PUT | `/api/storage/{key}` | 寫入 `{"value":"..."}` |
 | DELETE | `/api/storage/{key}` | 刪除 |
+
+## systemd socket activation（閒置自動停）
+
+程式支援 systemd socket activation（無額外依賴）：由 `construction-log.socket`
+常駐監聽 `127.0.0.1:8892`，第一個連線進來才喚醒 `construction-log.service`
+（systemd 以 fd 3 傳入 listening socket，程式偵測 `LISTEN_FDS` 後接手）；
+閒置超過 `IDLE_TIMEOUT_SECS` 秒（service 預設 600，設 0 停用）程式自行
+以 exit 0 結束（`Restart=on-failure` 不會重啟），socket 仍在，下次連線
+再喚醒。直接執行 binary（無 `LISTEN_FDS`）則照常自行 bind。
+
+unit 範例在 [`systemd/`](systemd/)：
+
+```bash
+cp systemd/construction-log.service systemd/construction-log.socket ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user disable --now construction-log.service   # service 不要 enable
+systemctl --user enable --now construction-log.socket     # 只 enable socket
+curl http://127.0.0.1:8892/                   # 首次連線喚醒
+```
 
 ## 限制
 

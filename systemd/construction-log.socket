@@ -1,0 +1,8 @@
+[Unit]
+Description=Construction log (Rust) socket
+
+[Socket]
+ListenStream=127.0.0.1:8892
+
+[Install]
+WantedBy=sockets.target
