@@ -1,5 +1,9 @@
 # 施工日誌（Construction Log）
 
+[繁體中文](#繁體中文) | [English](#english)
+
+## 繁體中文
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/thorughbred78ai-svg/construction-log)](https://github.com/thorughbred78ai-svg/construction-log/releases)
 [![Rust](https://img.shields.io/badge/Rust-axum-orange?logo=rust)](https://www.rust-lang.org/)
@@ -23,6 +27,10 @@ curl -L https://github.com/thorughbred78ai-svg/construction-log/releases/downloa
 **創作者：HHHuang**，MIT 授權（見 [LICENSE](LICENSE)）。
 
 頁首機關標誌圖已移除，僅保留文字標題。
+
+## 語言切換
+
+頁首有 **繁中 / EN** 按鈕，可即時切換繁體中文/English：介面字串（標題/章節/標籤/按鈕/天氣與有無選項/placeholder/tooltip/提示訊息/必填驗證，以及第一聯、第二聯列印表單與 CSV、文字摘要匯出的標籤）雙語，動態新增的列與切換日期後重繪的表單即時翻譯，偏好存 localStorage（`construction-log-lang`）。儲存資料不變：使用者輸入的內容、檔名與 API 儲存值維持原文，天氣選項顯示英譯但存入的仍是原值（晴/陰/雨）；英文模式下，使用者文字中的已知介面詞彙可能以字典翻譯顯示於匯出標籤/摘要中，但存檔內容不變。官方表單註文英譯僅供理解，正式填報仍以中文原文為準。
 
 ## 功能
 
@@ -120,3 +128,117 @@ curl http://127.0.0.1:8892/                   # 首次連線喚醒
 ## 記憶體分配器
 
 全域分配器採 [mimalloc](https://github.com/microsoft/mimalloc)（feature `mimalloc`，預設啟用）；以 `cargo build --release --no-default-features` 可改回系統分配器。小型服務建議設定環境變數 `MIMALLOC_ARENA_EAGER_COMMIT=0` 降低閒置 RSS。
+
+## English
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/thorughbred78ai-svg/construction-log)](https://github.com/thorughbred78ai-svg/construction-log/releases)
+[![Rust](https://img.shields.io/badge/Rust-axum-orange?logo=rust)](https://www.rust-lang.org/)
+
+![Construction Log screenshot](docs/screenshot.png)
+
+**Quick start** (prebuilt Linux x86_64 binary):
+
+```bash
+curl -L https://github.com/thorughbred78ai-svg/construction-log/releases/download/v1.0.0/construction-log-v1.0.0-linux-x86_64.tar.gz | tar xz && ./construction-log
+# Open http://127.0.0.1:8892  (PORT env var to change)
+```
+
+Or build from source: `cargo run --release`
+
+A Rust service version of Taoyuan City's public-works "construction log" form tool: a single axum binary embeds the front-end page, and log data is persisted by the backend instead of the original single-file HTML's browser storage.
+
+**Creator: HHHuang**, MIT licensed (see [LICENSE](LICENSE)).
+
+The agency logo image in the header has been removed; only the text title remains.
+
+## Language toggle
+
+A **繁中 / EN** toggle in the header switches instantly between Traditional Chinese and English: UI strings (title, sections, labels, buttons, weather and yes/no options, placeholders, tooltips, toast messages, required-field validation, and the labels of the Sheet 1 / Sheet 2 print forms and of CSV and text-summary exports) are bilingual; dynamically added rows and the form re-rendered after switching dates are translated live, and the preference is stored in localStorage (`construction-log-lang`). Stored data is unchanged: user-entered content, file names and API storage values keep their original text, and weather options display in English while the stored value remains the original (晴/陰/雨); in English mode, known UI words inside user-entered text may display dictionary-translated in export labels/summaries, but the saved content does not change. English translations of the official form notes are for understanding only; formal reporting shall follow the Chinese original.
+
+## Features
+
+- Create/switch construction logs by date, with auto-save (700 ms debounce); reopening restores the last opened date
+- Basic information: project name, contract number, weather (AM/PM), approved/elapsed/remaining/extended duration, start/completion dates, planned/actual progress (duration and progress are derived automatically)
+- 1. Work item progress (contract quantity / completed today / cumulative completed, with over-quantity checks)
+- 2. Site materials management; 3. Site personnel and equipment management; 4. Certified technicians for specialized work
+- 5. Occupational safety supervision and site administration (three-state checks); 6. Sampling and test records
+- 7. Items for subcontractors to handle; 8. Important matters; custom fields
+- Sheet 2 "Detailed statement of completed work"; handwritten signature of the person completing the form (both sheets)
+- Export PDF / CSV / full JSON backup; import a JSON backup to restore
+- Share: text summary (LINE), PDF, CSV (Web Share / download)
+
+## Architecture
+
+```
+Browser ── GET / ──────────────► axum-embedded index.html (include_str!)
+         ── /api/storage/{key} ─► key-value persistence (allowlisted keys, atomic writes)
+         ── /api/logs ─────────► list of saved log dates
+```
+
+- Backend: Rust + axum + tokio, bound to `127.0.0.1:8892` (changeable via the `PORT` environment variable)
+- Front end: the original single-file HTML, with `window.storage` shimmed to the backend API; PDF generation uses jsPDF + html2canvas (CDN; PDF export is unavailable offline, while filling in and saving are unaffected)
+- Data: `data/logs/YYYY-MM-DD.json` (one file per day), `data/index.json`, `data/lastOpen.txt`; the data directory can be changed with the `DATA_DIR` environment variable
+- Security: key allowlist (only `siteLog:index`, `siteLog:lastOpen`, `siteLog:entry:YYYY-MM-DD`) preventing path traversal; 5 MB limit per entry; JSON and date consistency validated before writing
+
+## Build and run
+
+```bash
+cargo build --release
+./target/release/construction-log        # http://127.0.0.1:8892
+PORT=9000 DATA_DIR=/path/to/data ./target/release/construction-log
+```
+
+Example systemd user service:
+
+```ini
+[Unit]
+Description=Construction log (Rust)
+After=network.target
+
+[Service]
+WorkingDirectory=%h/projects/construction-log
+ExecStart=%h/projects/construction-log/target/release/construction-log
+Environment=PORT=8892
+Environment=IDLE_TIMEOUT_SECS=600
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+```
+
+## API
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/` | Front-end page |
+| GET | `/api/health` | Health check |
+| GET | `/api/logs` | List of saved log dates `{"dates":[...]}` |
+| GET | `/api/storage/{key}` | Read (key must be URL-encoded) |
+| PUT | `/api/storage/{key}` | Write `{"value":"..."}` |
+| DELETE | `/api/storage/{key}` | Delete |
+
+## systemd socket activation (idle auto-exit)
+
+The program supports systemd socket activation (no extra dependencies): `construction-log.socket` permanently listens on `127.0.0.1:8892`, and the first incoming connection wakes `construction-log.service` (systemd passes the listening socket as fd 3; the program detects `LISTEN_FDS` and takes over). After idling longer than `IDLE_TIMEOUT_SECS` seconds (service default 600; set 0 to disable), the program exits by itself with exit code 0 (`Restart=on-failure` will not restart it); the socket remains and the next connection wakes it again. Running the binary directly (without `LISTEN_FDS`) binds as usual.
+
+Example units are in [`systemd/`](systemd/):
+
+```bash
+cp systemd/construction-log.service systemd/construction-log.socket ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user disable --now construction-log.service   # do not enable the service
+systemctl --user enable --now construction-log.socket     # enable only the socket
+curl http://127.0.0.1:8892/                   # first connection wakes it
+```
+
+## Limitations
+
+- Binds only to local 127.0.0.1 with no account authentication; add your own reverse proxy and authentication before exposing it externally
+- jsPDF/html2canvas are loaded from a CDN; PDF export is unavailable in offline environments
+- Data is stored in local files; back up the `data/` directory yourself
+
+## Memory allocator
+
+The global allocator is [mimalloc](https://github.com/microsoft/mimalloc) (feature `mimalloc`, enabled by default); build with `cargo build --release --no-default-features` to return to the system allocator. For small services, setting the environment variable `MIMALLOC_ARENA_EAGER_COMMIT=0` is recommended to reduce idle RSS.
