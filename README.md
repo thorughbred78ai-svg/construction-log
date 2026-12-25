@@ -244,6 +244,11 @@ curl http://127.0.0.1:8892/                   # first connection wakes it
 The global allocator is [mimalloc](https://github.com/microsoft/mimalloc) (feature `mimalloc`, enabled by default); build with `cargo build --release --no-default-features` to return to the system allocator. For small services, setting the environment variable `MIMALLOC_ARENA_EAGER_COMMIT=0` is recommended to reduce idle RSS.
 
 <!-- related-projects -->
+## AI Agent / Skill / MCP
+
+AI agent 可依 [`SKILL.md`](SKILL.md) 調用本專案 REST API（詳見 [`docs/API.md`](docs/API.md)）；MCP 映射說明見 [`mcp/README.md`](mcp/README.md)（未內建 MCP server）。
+AI agents can use this project via [`SKILL.md`](SKILL.md) and its REST API ([`docs/API.md`](docs/API.md)); see [`mcp/README.md`](mcp/README.md) for MCP mapping (no built-in MCP server).
+
 ## 相關專案 / Related projects
 
 - 台灣水資源開放系列入口 / Taiwan Water Open Series portal: https://github.com/thorughbred78ai-svg/taiwan-water-open-series
