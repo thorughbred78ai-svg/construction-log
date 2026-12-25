@@ -3,7 +3,7 @@ Description=Construction log (Rust)
 After=network.target
 
 [Service]
-Environment=MIMALLOC_ARENA_EAGER_COMMIT=0
+Environment=MIMALLOC_ARENA_EAGER_COMMIT=0 MIMALLOC_PURGE_DELAY=0
 WorkingDirectory=%h/projects/construction-log
 ExecStart=%h/projects/construction-log/target/release/construction-log
 Environment=PORT=8892
