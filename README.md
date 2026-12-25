@@ -99,3 +99,7 @@ curl http://127.0.0.1:8892/                   # 首次連線喚醒
 - 僅綁本機 127.0.0.1，無帳號驗證；對外提供服務前請自行加反向代理與驗證
 - jsPDF/html2canvas 走 CDN；離線環境 PDF 匯出不可用
 - 資料為本機檔案，請自行備份 `data/` 目錄
+
+## 記憶體分配器
+
+全域分配器採 [mimalloc](https://github.com/microsoft/mimalloc)（feature `mimalloc`，預設啟用）；以 `cargo build --release --no-default-features` 可改回系統分配器。小型服務建議設定環境變數 `MIMALLOC_ARENA_EAGER_COMMIT=0` 降低閒置 RSS。

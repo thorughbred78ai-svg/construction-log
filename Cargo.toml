@@ -5,7 +5,12 @@ edition = "2021"
 description = "施工日誌：Rust axum 單一服務，日誌填寫與後端持久化"
 license = "MIT"
 
+[features]
+default = ["mimalloc"]
+mimalloc = ["dep:mimalloc"]
+
 [dependencies]
+mimalloc = { version = "0.1", optional = true, default-features = false }
 axum = "0.8"
 tokio = { version = "1", features = ["full"] }
 serde = { version = "1", features = ["derive"] }
