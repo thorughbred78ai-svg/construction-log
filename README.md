@@ -242,3 +242,10 @@ curl http://127.0.0.1:8892/                   # first connection wakes it
 ## Memory allocator
 
 The global allocator is [mimalloc](https://github.com/microsoft/mimalloc) (feature `mimalloc`, enabled by default); build with `cargo build --release --no-default-features` to return to the system allocator. For small services, setting the environment variable `MIMALLOC_ARENA_EAGER_COMMIT=0` is recommended to reduce idle RSS.
+
+<!-- related-projects -->
+## 相關專案 / Related projects
+
+- 台灣水資源開放系列入口 / Taiwan Water Open Series portal: https://github.com/thorughbred78ai-svg/taiwan-water-open-series
+- 全部公開專案 / All public projects: https://github.com/thorughbred78ai-svg?tab=repositories
+- 創作者 / Creator: HHHuang（MIT License）
