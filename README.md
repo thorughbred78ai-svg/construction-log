@@ -1,3 +1,19 @@
+# Construction Log — Daily logs with signatures and PDF export
+
+> **Pain point:** Daily construction logs are still paper-first. This digitizes logs, signatures and PDF/CSV export for Taiwan public works.
+
+[English](#english) | [繁體中文](#zh-tw)
+
+**One-line install:** `git clone https://github.com/thorughbred78ai-svg/construction-log && cd construction-log && cargo run --release → http://127.0.0.1:8892`
+
+![screenshot](docs/screenshot.png)
+
+**Ecosystem:** [Taiwan GIS AI](https://github.com/thorughbred78ai-svg/taiwan-gis-ai) · [Gov Data MCP](https://github.com/thorughbred78ai-svg/taiwan-gov-data-mcp) · [Showcase](https://thorughbred78ai-svg.github.io/)
+
+---
+
+<a id="zh-tw"></a>
+
 # 施工日誌（Construction Log）
 
 [繁體中文](#繁體中文) | [English](#english)
