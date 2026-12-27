@@ -208,19 +208,23 @@ fn spawn_idle_exit() {
 }
 
 async fn make_listener(addr: &str) -> std::io::Result<tokio::net::TcpListener> {
-    let listen_fds: i32 = std::env::var("LISTEN_FDS")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(0);
-    if listen_fds >= 1 {
-        use std::os::unix::io::FromRawFd;
-        // systemd passes the listening socket as fd 3.
-        let std_listener = unsafe { std::net::TcpListener::from_raw_fd(3) };
-        std_listener.set_nonblocking(true)?;
-        tokio::net::TcpListener::from_std(std_listener)
-    } else {
-        tokio::net::TcpListener::bind(&addr).await
+    // systemd socket activation is Unix-only; on other platforms (e.g.
+    // Windows CI) always bind the address ourselves.
+    #[cfg(unix)]
+    {
+        let listen_fds: i32 = std::env::var("LISTEN_FDS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0);
+        if listen_fds >= 1 {
+            use std::os::unix::io::FromRawFd;
+            // SAFETY: systemd socket activation passes the listening socket as fd 3.
+            let std_listener = unsafe { std::net::TcpListener::from_raw_fd(3) };
+            std_listener.set_nonblocking(true)?;
+            return tokio::net::TcpListener::from_std(std_listener);
+        }
     }
+    tokio::net::TcpListener::bind(&addr).await
 }
 
 #[tokio::main]
