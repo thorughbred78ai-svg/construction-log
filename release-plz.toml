@@ -1,0 +1,11 @@
+# Maintenance-cost batch: version bumps, changelog, git tags and GitHub
+# Releases are automated by release-plz. This crate is NOT published to
+# crates.io (publish = false in Cargo.toml and here); git tags are the
+# source of truth for versions.
+[workspace]
+publish = false
+git_only = true
+git_tag_enable = true
+git_release_enable = true
+changelog_update = true
+pr_labels = ["release"]
