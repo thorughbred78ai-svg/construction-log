@@ -81,9 +81,9 @@ name = "construction-log"
 version = "0.1.1"
 dependencies = [
  "axum",
- "mimalloc",
  "serde",
  "serde_json",
+ "service-core",
  "tokio",
 ]
 
@@ -388,6 +388,17 @@ dependencies = [
  "itoa",
  "ryu",
  "serde",
+]
+
+[[package]]
+name = "service-core"
+version = "0.1.0"
+source = "git+https://github.com/thorughbred78ai-svg/taiwan-shared-crates.git?tag=v0.1.0#ffe15e55c3bd17541bd09430b3b1e8483c60b740"
+dependencies = [
+ "axum",
+ "mimalloc",
+ "serde",
+ "tokio",
 ]
 
 [[package]]
