@@ -1,4 +1,4 @@
-# Construction Log — Daily logs with signatures and PDF export
+# Taiwan Construction Log — Daily logs with signatures and PDF export
 
 > **Pain point:** Daily construction logs are still paper-first. This digitizes logs, signatures and PDF/CSV export for Taiwan public works.
 
