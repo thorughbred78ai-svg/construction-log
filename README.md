@@ -37,7 +37,7 @@ curl -L https://github.com/thorughbred78ai-svg/construction-log/releases/downloa
 
 
 
-桃園市公共工程「施工日誌」填寫工具的 Rust 服務版：單一 axum binary 內嵌前端頁面，
+公共工程「施工日誌」填寫工具的 Rust 服務版：單一 axum binary 內嵌前端頁面，
 日誌資料由後端持久化儲存，取代原單檔 HTML 的瀏覽器儲存。
 
 **創作者：HHHuang**，MIT 授權（見 [LICENSE](LICENSE)）。
