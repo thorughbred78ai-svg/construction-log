@@ -1,5 +1,8 @@
 # Taiwan Construction Log — Daily logs with signatures and PDF export
 
+> **Maintenance status: frozen / 維護狀態：凍結。** No new features; security/dependency fixes only. For active development see [taiwan-qc-platform](https://github.com/thorughbred78ai-svg/taiwan-qc-platform) (Taiwan QC / PCCES platform). 本專案已凍結新功能，僅修安全與依賴問題；現役開發請見 [taiwan-qc-platform](https://github.com/thorughbred78ai-svg/taiwan-qc-platform)。
+
+
 > **Pain point:** Daily construction logs are still paper-first. This digitizes logs, signatures and PDF/CSV export for Taiwan public works.
 
 [English](#english) | [繁體中文](#zh-tw)
