@@ -23,7 +23,7 @@
 
 ## 繁體中文
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/thorughbred78ai-svg/construction-log)](https://github.com/thorughbred78ai-svg/construction-log/releases)
 [![Rust](https://img.shields.io/badge/Rust-axum-orange?logo=rust)](https://www.rust-lang.org/)
 
@@ -43,7 +43,7 @@ curl -L https://github.com/thorughbred78ai-svg/construction-log/releases/downloa
 公共工程「施工日誌」填寫工具的 Rust 服務版：單一 axum binary 內嵌前端頁面，
 日誌資料由後端持久化儲存，取代原單檔 HTML 的瀏覽器儲存。
 
-**創作者：HHHuang**，MIT 授權（見 [LICENSE](LICENSE)）。
+**創作者：HHHuang**，MIT OR Apache-2.0 雙授權（見 [LICENSE](LICENSE)）。
 
 頁首機關標誌圖已移除，僅保留文字標題。
 
@@ -154,7 +154,7 @@ Telegram 查詢與推播範例：[`telegram/`](telegram/) 內含 Python 標準�
 
 ## English
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/thorughbred78ai-svg/construction-log)](https://github.com/thorughbred78ai-svg/construction-log/releases)
 [![Rust](https://img.shields.io/badge/Rust-axum-orange?logo=rust)](https://www.rust-lang.org/)
 
